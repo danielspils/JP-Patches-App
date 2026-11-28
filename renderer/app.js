@@ -7557,9 +7557,9 @@ function showSendToJxFlow(opts) {
       // day. Naming the thing they just watched happen beats a general
       // reminder — and it is visually distinct from the 11–16 SEQUENTIAL
       // flash, which means a data error, not protect (trap #35).
-      const doneHint = kind === 'sequence'
-        ? 'All 16 buttons lighting at once when you press Load means Memory Protect is on. If the load looked fine but your sequence didn’t arrive, check it anyway — the JX saves nothing while it’s on.'
-        : 'All 16 buttons lighting at once when you press Load means Memory Protect is on. If the load looked fine but your patches didn’t change, check it anyway — the JX saves nothing while it’s on.';
+      // Daniel's wording, 2026-11-28 — same for tones and sequences, so it is
+      // deliberately NOT branched on `kind`.
+      const doneHint = 'Memory Protect on? If all 16 buttons light up at once when you press LOAD, your memory protect switch is on. Switch it off and try again.';
       statusText.innerHTML = `✓ Complete. Check your JX for confirmation.<br><em>${doneHint}</em>`;
       // "▶ Play" becomes "Done" — the only remaining action closes the modal.
       primaryBtn.textContent = 'Done';
