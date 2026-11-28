@@ -3517,3 +3517,54 @@ body.seq-dragging-pitch * {
   font-family: inherit;
 }
 .notes-strip-dismiss:hover { color: #f7f1e6; }
+
+/* ── Send modal: "Wanna test first?" Verify disclosure ─────────────────
+   The JX's own Verify (tone key 15, sequence key 12) checks a send against
+   the synth's memory and writes nothing. Worth telling people about, but it
+   is advice for the cautious rather than a step in the flow, and inline it
+   ran longer than the two instruction lines above it and pushed the key
+   diagram down the modal. So: a link on its own line, text revealed on
+   click, and the two swap — only one is ever on screen.
+
+   Roland green #1f6e5b with the documented #2a8870 hover, per the design
+   system's "don't invent close-but-different siblings" rule. A contextual
+   help link deliberately gets no panel-button skin (design-system §0).
+   Markup in app.js verifyDisclosure(). */
+.send-jx-verify-q,
+.send-jx-verify-close {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #1f6e5b;                 /* Roland green */
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+.send-jx-verify-q:hover,
+.send-jx-verify-close:hover,
+.send-jx-verify-q:focus-visible,
+.send-jx-verify-close:focus-visible { outline: none; color: #2a8870; }
+.send-jx-verify-q {
+  display: block;
+  margin: 6px auto 0;
+  font-size: 13px;
+}
+/* Revealed text. Narrower than the modal so it reads as a short aside rather
+   than a third instruction competing with the two steps above it. */
+.send-jx-verify-note {
+  display: block;
+  max-width: 48ch;
+  margin: 6px auto 0;
+  color: #cfc8b8;                 /* cream secondary, as other asides */
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.45;
+}
+.send-jx-verify-note[hidden] { display: none; }
+/* Sits at the end of the sentence it closes, so it inherits the italic. */
+.send-jx-verify-close {
+  font-size: 12px;
+  font-style: inherit;
+  white-space: nowrap;
+}

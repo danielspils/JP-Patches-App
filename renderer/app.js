@@ -6839,6 +6839,48 @@ async function handleToneLoad() {
 //   Step 2: a Play button. The user puts the JX into Tape Memory → Tone →
 //           Load mode, THEN hits Play; the audio leaves the Mac at a moment
 //           the JX is armed and waiting.
+// "Wanna test first?" — the collapsed form of the Verify tip that both Send
+// modals append to their jxStep2 copy. Returns markup only; wireVerifyDisclosure
+// (called after the step-2 body is written) attaches the toggle.
+//
+// `noun` is what the user would overwrite, `verifyKey`/`loadKey` the JX's
+// numeric keys for this sub-mode (tones 15/16, sequences 12/13).
+function verifyDisclosure(noun, verifyKey, loadKey) {
+  return (
+    '<button type="button" class="send-jx-verify-q" aria-expanded="false">Wanna test first?</button>' +
+    '<span class="send-jx-verify-note" hidden>' +
+      `Want to check a capture without overwriting ${noun}? Press ${verifyKey} (Verify) ` +
+      `instead of ${loadKey}, then Play. If it ends with A1 lit, you’re good. ` +
+      'If buttons 11–16 flash repeatedly, the data didn’t arrive clean. ' +
+      // Inline, at the end of the sentence it closes, rather than a corner
+      // × — this is a line of prose, not a dialog. Design-system
+      // dismiss vocabulary: "Close" is the read-only-info word, and nothing
+      // here is cancelable.
+      '<button type="button" class="send-jx-verify-close">(close)</button>' +
+    '</span>'
+  );
+}
+
+// Toggle for the above: the question link and the note swap places, so only
+// one is ever on screen. Called once per step-2 render; the markup is rebuilt
+// each time, so there are no listeners to tear down.
+function wireVerifyDisclosure(root) {
+  const btn   = root.querySelector('.send-jx-verify-q');
+  const note  = root.querySelector('.send-jx-verify-note');
+  const close = root.querySelector('.send-jx-verify-close');
+  if (!btn || !note) return;
+  const setOpen = (open) => {
+    if (open) note.removeAttribute('hidden'); else note.setAttribute('hidden', '');
+    btn.hidden = open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', () => setOpen(true));
+  if (close) close.addEventListener('click', () => {
+    setOpen(false);
+    btn.focus();   // keep keyboard users where they were
+  });
+}
+
 function showSendToJxModal(exportData, sourceLabel) {
   return showSendToJxFlow({
     exportData,
@@ -6846,7 +6888,18 @@ function showSendToJxModal(exportData, sourceLabel) {
     kind: 'patches',
     encodeApi: 'tapeEncodeToTemp',
     saveApi:   'tapeLoad',
-    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>',
+    // Daniel's wording, 2026-11-28. The JX's own Verify compares a send
+    // against what is in its memory and writes nothing; the app drew the
+    // button greyed in the diagram and never said what it was for, so Chris
+    // had to work it out himself (docs/user-feedback.md). Behind a disclosure
+    // link rather than inline: as a third instruction line it was longer than
+    // the first two combined and pushed the diagram down, and it is advice for
+    // the cautious, not a step in the flow.
+    //
+    // Tone keys are 14/15/16, sequence keys 11/12/13 — the tone and sequence
+    // strings differ in those numbers ONLY, so change both together. (The JX
+    // remaps its numeric keys by sub-mode; see buildJxKeyDiagram.)
+    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>' + verifyDisclosure('patches', 15, 16),
     segments:  [
       { kind: 'init',    label: 'Init',    pilot: true  },
       { kind: 'bank-c',  label: 'Bank C',  pilot: false },
@@ -6863,7 +6916,9 @@ function showSendSequenceToJxModal(exportData, sourceLabel) {
     kind: 'sequence',
     encodeApi: 'seqTapeEncodeToTemp',
     saveApi:   'seqTapeLoad',
-    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>',
+    // Sequence keys: Verify is 12, Load is 13. See the note on the tone
+    // string above — these two differ in the key numbers only.
+    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>' + verifyDisclosure('sequences', 12, 13),
     segments:  [
       { kind: 'init',     label: 'Init',     pilot: true  },
       { kind: 'sequence', label: 'Sequence', pilot: false },
@@ -7290,6 +7345,7 @@ function showSendToJxFlow(opts) {
     // label + speaker-warning moved into their own section between
     // sendRow and the timeline (see outputDeviceSection above).
     body.innerHTML = `<p>${jxStep2}</p>`;
+    wireVerifyDisclosure(body);
     statusText.textContent = '';
     segDurations = computeSegDurations(durationSec, segs);
     applySegProportions(segDurations);
