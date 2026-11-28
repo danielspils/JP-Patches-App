@@ -8,6 +8,7 @@ This file is the cold-start **map + trap list** — where things live and what b
 - [`docs/design-system.md`](docs/design-system.md) — **binding** UI guide (color tokens, typography, SVG button/knob/switch primitives, layout, anti-patterns). Consult before building any UI component, modal, or visual.
 - [`docs/library-and-midi-spec.md`](docs/library-and-midi-spec.md) — design spec for Phases 1–4 (the Phase 3 MIDI CC map + architecture live here).
 - [`docs/record-from-jx.md`](docs/record-from-jx.md) — tape-capture feature reference + state machine. ⚠ predates auto-calibration (v0.8.2); see the Capture trap below.
+- [`docs/user-feedback.md`](docs/user-feedback.md) — **what real users reported**, fixed and unfixed. Check it before calling a one-off report an odd setup, and add to it when a user writes in.
 - [`docs/record-troubleshooting.md`](docs/record-troubleshooting.md) — **capture won't decode?** Data-first diagnostic toolkit + the 4-way failure triage + dead-ends-don't-re-chase.
 - [`docs/site-architecture.md`](docs/site-architecture.md) — how jx-3p.com is built (no-theme Jekyll, the Notes blog, the lending catalog, **deploys-from-`main`-only**).
 - [`docs/smoke-test.md`](docs/smoke-test.md) — pre-release manual QA checklist.
