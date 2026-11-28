@@ -7559,7 +7559,7 @@ function showSendToJxFlow(opts) {
       // flash, which means a data error, not protect (trap #35).
       // Daniel's wording, 2026-11-28 — same for tones and sequences, so it is
       // deliberately NOT branched on `kind`.
-      const doneHint = 'Memory Protect on? If all 16 buttons light up at once when you press LOAD, your memory protect switch is on. Switch it off and try again.';
+      const doneHint = 'All 16 buttons lighting at once = Memory Protect is on. Turn memory protect ‘off’ on the back of your JX-3P and try again.';
       statusText.innerHTML = `✓ Complete. Check your JX for confirmation.<br><em>${doneHint}</em>`;
       // "▶ Play" becomes "Done" — the only remaining action closes the modal.
       primaryBtn.textContent = 'Done';
