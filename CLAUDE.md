@@ -220,6 +220,22 @@ Two JX-3P units: **upstairs** (MacBook, most testing) and **downstairs** (Mac mi
     so no new signal was needed. Don't fix this class of thing by moving a
     threshold; that just trades false alarms for blindness.
 
+42. **Installing an unsigned local DMG over /Applications BREAKS Mac
+    auto-update until you reinstall a signed build.** `npm run dist:unsigned`
+    builds with `CSC_IDENTITY_AUTO_DISCOVERY=false`, so the app is ad-hoc
+    signed: `codesign -dv` shows `Identifier=Electron`, `TeamIdentifier=not
+    set` instead of `com.danielspils.jp-patches` / `U3C3294MXK`. Squirrel.Mac
+    compares the incoming app's signature against the INSTALLED one's
+    designated requirement and refuses the swap, so "Restart Now" silently
+    does nothing and quitting does nothing either — looks exactly like a
+    broken updater shipping to every user. The real error only appears when
+    the app is launched from a terminal:
+    `SQRLCodeSignatureErrorDomain ... code failed to satisfy specified code
+    requirement(s)`. Cost an hour on release day, 28 Nov 2026. **Check the
+    installed app's TeamIdentifier before believing an auto-update bug**, and
+    reinstall the signed DMG from the GitHub release after any local-build
+    test.
+
 ### Lending / site / release
 8. **Loop suppression matters in Phase 3 (MIDI)** — inbound CC must not trigger outbound CC. Spec §3.5.1.
 19. **The logo lives in TWO files** — `renderer/assets/jp-logo.png` (panel) and `docs/assets/img/jp-logo.png` (site). Update both, then regenerate the favicons with `uv run scripts/make-favicons.py` — they are the monogram TRACED from `jp-logo.png` (cream on an opaque dark square; the script gates the trace against the source), not a `sips` crop of the full logo. The old sips crop is why the favicon read "ATCHE" at 32px and vanished on light tab bars. **After changing them, OPEN the served files and look** — matching local/served hashes proved nothing the one time the local files never changed.
