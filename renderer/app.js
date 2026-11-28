@@ -7547,11 +7547,19 @@ function showSendToJxFlow(opts) {
       }
       // The Memory Protect check-in (Daniel, 2026-09-24; future-features.md).
       // Tape has no return channel, so a protect-ON load LOOKS successful to
-      // both sides while the JX saves nothing — this line sits at the one
-      // moment the user would hit that confusion. Static copy, own <em>.
+      // the APP while the JX saves nothing — this line sits at the one moment
+      // the user would hit that confusion. Static copy, own <em>.
+      //
+      // The first sentence is new (2026-11-28). The JX is not silent to the
+      // USER: pressing Load with Memory Protect on lights ALL 16 numeric LEDs
+      // at once and drops straight back to patch 1, before any audio. Chris
+      // (docs/user-feedback.md) reported it and Daniel reproduced it the same
+      // day. Naming the thing they just watched happen beats a general
+      // reminder — and it is visually distinct from the 11–16 SEQUENTIAL
+      // flash, which means a data error, not protect (trap #35).
       const doneHint = kind === 'sequence'
-        ? 'If the JX accepted the load but your sequence didn’t arrive, check Memory Protect — the JX saves nothing while it’s on, and reports nothing.'
-        : 'If the JX accepted the load but your patches didn’t change, check Memory Protect — the JX saves nothing while it’s on, and reports nothing.';
+        ? 'All 16 buttons lighting at once when you press Load means Memory Protect is on. If the load looked fine but your sequence didn’t arrive, check it anyway — the JX saves nothing while it’s on.'
+        : 'All 16 buttons lighting at once when you press Load means Memory Protect is on. If the load looked fine but your patches didn’t change, check it anyway — the JX saves nothing while it’s on.';
       statusText.innerHTML = `✓ Complete. Check your JX for confirmation.<br><em>${doneHint}</em>`;
       // "▶ Play" becomes "Done" — the only remaining action closes the modal.
       primaryBtn.textContent = 'Done';
