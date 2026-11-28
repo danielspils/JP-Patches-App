@@ -17,48 +17,167 @@ CLAUDE.md traps), and lending requests (relay-filed GitHub issues).
 
 ---
 
-## 2026-11-26 — Chris (UK, Windows 11)
+## 2026-11-26 / 2026-11-28 — Chris (UK, Windows 11)
 
-Emailed after getting the app working. Three items.
+Emailed after getting the app working, then again with a full account of what
+he did. An unusually good report: he ran JX-3P **Verify**, not a blind Load,
+so his results separate a level failure from a data failure.
 
-**1. Output format had to match the input format, or sends failed. OPEN.**
-His words: Windows pins the input to 16-bit 48 kHz, and the output must match
-exactly or sends fail. Setting the output to match fixed it for him.
+**His JX-3P is out for service until Jan 2027, so he cannot re-test anything
+before then.** Any follow-up has to be reproduced on Daniel's own Windows box.
 
-Unexplained. The send WAV is always 16-bit mono 44.1 kHz (`WAVE_SAMPLE_RATE`
-in the jx3p codec — the encoder's one-cycle waveforms were sampled from a real
-JX at 44.1 k, so the rate is not a setting), and the app plays it through a
-plain HTML audio element, so Windows resamples every send on every machine.
-Daniel's own Win 11 box, same recommended cable, has never shown this. So the
-difference is in the per-machine settings or the device half, not the cable
-model.
+**1. Input/output format mismatch caused BIT ERRORS on send. OPEN.**
 
-Related, already in main for 0.9.0: the static low-output hint on Windows
-(`2b8a5b5`) and the output-volume warning (`651fca0`, trap #39). Those address
-the AMPLITUDE failure, which looks identical from the user's side — a send the
-JX receives and rejects. Possibly the same underlying report.
+What he did, in his words: default plug-and-play Win11 settings. Save to the
+app worked and all his custom patches appeared in the library. He then sent
+them back with the JX's **Verify** option. "The LEDs on the synth stepped
+through C/D and 1-16 correctly, but then flashed LEDs 11-16 to show the
+verification had failed. Since the LEDs had correctly stepped, the volumes and
+formats must have been correct, but it looked like there was some minor data
+error - maybe just a one bit error somewhere." He repeated the whole
+Save/Verify cycle and got the same result. Then: "I reviewed the Win11 settings
+and saw that there was a mismatch between the input and output formats... I set
+the output/speaker to exactly match the input and repeated the Save/Verify
+process. This time it worked perfectly."
 
-**Needs a second report before acting.** Do not ship advice naming a specific
-sample rate off one machine.
+**This is a DATA error, not a level error, and his stepping LEDs prove it.** A
+quiet or halved send does not step cleanly through all 32 slots — it drops out.
+His stepped correctly through C/D and 1–16 and then failed integrity. So this
+is NOT trap #39 (the output-volume problem) and NOT the amplitude failure that
+the 0.9.0 low-output warning and hint address. Different cause, same-looking
+symptom from the user's side.
 
-**2. First run failed to create the Python environment. FIXED in 0.9.0.**
-His words: "'.venv' folder could not be created, CACHEDIR.TAG could not be
-found, etc. These were down to Win11 permissions because I have the app
-installed in C:\Program Files. Restarting the app while running as
-Administrator fixed this. Subsequent launches of the app as a 'normal' user
-are ok after those core folders and files were initially created."
+It is the **same class as the v0.8.5 capture bug** — resampling introduces FSK
+timing jitter, jitter flips bits — but on the SEND side. The send WAV is always
+16-bit mono 44.1 kHz (`WAVE_SAMPLE_RATE` in the jx3p codec; the encoder's
+one-cycle waveforms were sampled from a real JX at 44.1 k, so the rate is not a
+setting), and the app plays it through a plain HTML audio element, so Windows
+resamples every send on every machine. Resampling per se therefore cannot be
+the whole story — Daniel's own Win 11 box, same recommended cable, has always
+worked. What changed for Chris was the format PAIR, which changes the
+conversion path the OS takes, and on a single USB device whose two halves were
+running at different formats, plausibly how many conversions happen.
 
-Root cause and fix: trap #40. The environment was being built inside the app's
-install directory; it now goes in userData. His Administrator workaround also
-had a hidden cost on his version — every auto-update replaced the app folder
-and deleted the environment, so he would have hit it again on each update.
+Not proven. **Two things worth doing** before shipping any advice naming a
+specific rate:
+- Reproduce it on Daniel's Windows box by deliberately mismatching the halves.
+- Add a mismatch check. The app already reads the capture rate; the output rate
+  is available from `AudioContext.sampleRate` (`uiCtx` in app.js already builds
+  one). A Windows warning when the two differ is implementable without touching
+  the codec.
 
-**3. Asked where the library data is stored.** A question, not a bug. Answer:
-`%APPDATA%\jp-patches\library.json` on Windows,
-`~/Library/Application Support/jp-patches/library.json` on macOS. Worth
-considering whether that belongs on a public page.
+**Verify is the real lesson here.** The JX's own Verify caught a one-bit error
+that a blind Load would have written silently. Nothing in the app or the online
+help mentions it. See the Documentation item below.
 
----
+**2. First run could not create the Python environment. FIXED in 0.9.0.**
+
+Exact errors, in order. First:
+`C:\Program Files\JP Patches\resources\jx3p\.venv: Access is denied. (os error 5)`
+He manually created the folder and re-ran, which got him:
+`Failed to open file C:\Program Files\JP Patches\resources\jx3p\.venv\CACHEDIR.TAG: Access is denied. (os error 5)`
+Then: "I shut down the app and re-opened it using the 'run as administrator'
+option. This time, everything was good... After running as administrator once,
+the app can be re-opened in normal mode and works happily."
+
+His own diagnosis was right: "It just needed the right permission level to
+create the missing directory within the protected Program Files folder. I
+assume it would have worked if I had installed it in a different (unprotected)
+area of the PC."
+
+His suggestions were to create the venv at install time, or document the
+run-as-administrator step. **Both are superseded by the actual fix** (trap #40):
+the environment now goes in userData, so there is nothing to create at install
+time and no administrator step to document. His workaround also had a hidden
+cost on his version — every auto-update replaces the app folder and deletes the
+environment, so he would have hit it again on each update.
+
+**3. Memory Protect bit him. ALREADY ADDRESSED in 0.9.0.**
+
+A full Load of sequencer data failed "until I realised I had left the memory
+protection switch on!" This is trap #21 — the JX accepts the audio, completes
+the load, reports nothing, saves nothing. 0.9.0 adds the Memory-Protect
+check-in on the done state (`13d7958`). Independent confirmation that the
+feature was worth building.
+
+**4. library.json is one file and will grow. OPEN — his suggestion.**
+
+He verified the file himself: "For my custom patches, the recorded values
+correspond exactly with the settings on the synth." His patches are genuinely
+valuable to him — "some were even used on a published LP" — so he is backing
+the file up to cloud, USB, and paper.
+
+His suggestion: split it. "It currently has everything: patches, sequences,
+history, settings, logs, etc. Over time for an active user, that could become a
+huge file. As a minimum, I would move the 'captureLog' section into a separate
+file (capturelog.json?). That would keep the relatively static library separate
+from the day-to-day logging data. It's not necessary - the app will work fine
+with the consolidated file - but it might be a nice enhancement."
+
+Worth taking seriously: `captureLog` grows by one entry per capture forever and
+is diagnostic data, while everything else in the file is the user's irreplaceable
+work. The two have different backup needs, which is his real point.
+
+**5. Documentation — praise, plus he wrote his own notes.**
+
+"Your online help and the step-by-step diagrams in the app during each
+load/save are great. Much better than I normally see for apps, and even for
+professional software."
+
+He then made his own combined set-up and procedure notes, "not 100% tested,
+especially for the sequencer parts," and attached them for Daniel to use
+however he wants. Saved as
+[`docs/user-notes/chris-jx3p-procedures-2026-11-28.pdf`](user-notes/chris-jx3p-procedures-2026-11-28.pdf).
+It is the closest thing to a usability test the project has, and five things
+in it are worth acting on — see below.
+
+### What his notes reveal
+
+**a. His cable is a MOSWAG, not the one the site recommends.** "MOSWAG USB-C
+to Dual 6.35mm Audio Cable (appears in Windows as KT USB Audio)." So it
+enumerates as the same KT chipset, and trap #39's two-devices-with-separate-
+controls behavior applies to it. Worth knowing that the site's recommendation
+is not what the one detailed Windows report was produced on.
+
+**b. His working settings, for the record.** Input: 16-bit 48000 Hz, volume
+100%, enhancements Off. Output: 16-bit 48000 Hz ("NB: MUST match Input
+setting"), advanced settings Off/Disabled, playback volume **75%**. The 75% is
+evidence against any remaining amplitude theory for finding 1 — he is not
+running hot and it works.
+
+**c. He built a Verify workflow the app knows nothing about.** The JX has Tone
+Verify (button 15) and Sequencer Verify (button 12) — a send the synth checks
+against its memory WITHOUT overwriting it. Chris uses it as a safety step
+before every real Load, and as the proof that a capture was bit-accurate. The
+app only ever directs users to Load (16 / 13). Nothing in the app or the online
+help mentions Verify exists. **This is the single biggest idea in his notes:** a
+Verify mode in the Send modal would give users a non-destructive integrity
+check, and it is the only reason his finding 1 was catchable at all.
+
+**d. Two different LED failure signatures, and we only documented one.**
+- LEDs **11–16 flashing in sequence** = tape-load/verify data error (trap #35).
+- **ALL 16 LEDs on together**, at the moment Load is pressed = Memory Protect
+  is still on. Chris: "If ALL 16 LEDs flash on together, you forgot step 2.
+  Press Tape Memory button to cancel, and start procedure again."
+
+That second one **qualifies trap #21**, which says Memory Protect is
+"undetectable in tape mode (no return channel)." True for the APP — but not for
+the user, who gets a clear signal on the panel before any audio plays. His note
+is untested by us; confirm on a JX, then fold the LED signature into the 0.9.0
+Memory-Protect check-in copy, which currently cannot point at anything the user
+can see.
+
+**e. He tells users to ignore one of our warnings.** Twice: "Verify the app
+shows data being received (ignore warning about 'signal is quiet')." That
+warning fires on a normal, successful Windows capture (trap #32 — Windows input
+runs quieter than the Mac rigs). A warning that correct usage trains people to
+ignore is worse than no warning. Either suppress it on Windows when the
+frequency gate says the dump is being received fine, or reword it so it does
+not read as a problem.
+
+Also in his notes, minor: he keeps Memory Protect ON during every Save "to
+prevent any accidental boo-boos" — a safety habit we never suggest. And the
+"Loading Sequences" list is misnumbered, starting at 2.
 
 ## 2026-06-14 — unnamed user
 

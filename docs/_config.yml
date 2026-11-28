@@ -39,6 +39,8 @@ exclude:
   - auto-calibration-handoff.md
   - session-handoff-2026-05-26.md
   - session-handoff-2026-06-10.md
+  # Users' own write-ups, saved as sent. Not ours to publish.
+  - user-notes/
   # Internal log of what real users reported and what came of it. Names
   # individual users and carries unfixed findings — not for the public site.
   - user-feedback.md
