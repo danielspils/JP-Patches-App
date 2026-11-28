@@ -131,3 +131,45 @@ test('CAPTURE_WARN_THRESHOLDS — values match the inline numbers we replaced', 
 test('CAPTURE_WARN_THRESHOLDS — frozen so accidental mutation throws', () => {
   assert.throws(() => { CAPTURE_WARN_THRESHOLDS.CLIPPING_PEAK = 999; });
 });
+
+// --- fskSeen suppression (2026-11-28) ------------------------------------
+// Windows input sits around 0.086 at the 2x default gain (trap #32), i.e.
+// permanently under the 0.15 quiet threshold, so every Windows user saw the
+// quiet warning on every GOOD capture. Once the frequency gate has seen real
+// FSK, level is moot. See renderer/capture-warnings.js.
+
+test('classifyCaptureWarning — quiet is suppressed once FSK has been seen', () => {
+  const metrics = {
+    peak: 0.086, runningPeak: 0.086, elapsedMs: 7000, totalSignalMs: 1000,
+  };
+  assert.equal(classifyCaptureWarning({ ...metrics }), 'quiet');
+  assert.equal(classifyCaptureWarning({ ...metrics, fskSeen: true }), null);
+});
+
+test('classifyCaptureWarning — fskSeen does NOT mask clipping', () => {
+  const out = classifyCaptureWarning({
+    peak: 0.97, runningPeak: 0.97, elapsedMs: 7000, totalSignalMs: 1000,
+    fskSeen: true,
+  });
+  assert.equal(out, 'clipping');
+});
+
+test('classifyCaptureWarning — fskSeen does NOT mask the no-signal warnings', () => {
+  // Contrived: the gate said FSK at some point but nothing is arriving now.
+  // Those warnings mean "something is wrong", not "turn it up", so they stand.
+  assert.equal(classifyCaptureWarning({
+    peak: 0, runningPeak: 0.01, elapsedMs: 9000, totalSignalMs: 1000,
+    fskSeen: true,
+  }), 'no-signal');
+  assert.equal(classifyCaptureWarning({
+    peak: 0, runningPeak: 0.01, elapsedMs: 21000, totalSignalMs: 0,
+    fskSeen: true,
+  }), 'no-signal-escalated');
+});
+
+test('classifyCaptureWarning — omitting fskSeen keeps the old behaviour', () => {
+  const out = classifyCaptureWarning({
+    peak: 0.10, runningPeak: 0.10, elapsedMs: 7000, totalSignalMs: 1000,
+  });
+  assert.equal(out, 'quiet');
+});

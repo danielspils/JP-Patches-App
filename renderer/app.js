@@ -8841,6 +8841,13 @@ async function showRecordFromJxModal({ kind, onCaptured, initialGain = null, for
     // the notice steady for the rest of the capture. Resets each capture;
     // the other (sustained-state) warnings still clear when their cause does.
     let clippingLatched = false;
+    // Latched the first time the frequency gate reports real FSK. Feeds the
+    // warning classifier so the "signal is quiet" notice stops once the dump
+    // is demonstrably arriving — see renderer/capture-warnings.js. Latched
+    // rather than live because fskLive drops during the ~4.6 s inter-bank
+    // pilot, which would flicker the warning back mid-dump. Resets each
+    // capture, alongside clippingLatched.
+    let fskSeenLatched = false;
     const recordStartMs = Date.now();
     runningPeak = 0;
     fskPeak     = 0;
@@ -8941,11 +8948,13 @@ async function showRecordFromJxModal({ kind, onCaptured, initialGain = null, for
         }
 
         // Live warning classification: see renderer/capture-warnings.js.
+        if (fskLive === true) fskSeenLatched = true;
         const newWarn = classifyCaptureWarning({
           peak,
           runningPeak:   cs.runningPeak,
           elapsedMs:     events.elapsedTotal,
           totalSignalMs: cs.totalSignalMs,
+          fskSeen:       fskSeenLatched,
         });
         if (newWarn === 'clipping') clippingLatched = true;
         const effectiveWarn = clippingLatched ? 'clipping' : newWarn;

@@ -207,6 +207,19 @@ Two JX-3P units: **upstairs** (MacBook, most testing) and **downstairs** (Mac mi
     and one shared venv would make uv re-sync on every alternation.
     **Anything new that shells out to uv must pass that env var too.**
 
+41. **A warning that fires on every GOOD capture is worse than no warning.**
+    The "signal is quiet" notice keyed off level alone (runningPeak < 0.15
+    after 6 s). Windows input sits near 0.086 at the 2x default (trap #32),
+    so it was on for the whole of every successful Windows capture — and
+    Chris's own written procedure tells readers to ignore it, twice
+    (`docs/user-feedback.md`). Fixed 2026-11-28 by suppressing it once the
+    frequency gate has seen real FSK (`fskSeen`, latched in tickMeter because
+    `fskLive` drops during the ~4.6 s inter-bank pilot). The rule generalises:
+    **warn about level only while the dump is NOT arriving** — the frequency
+    gate (trap #36) already answers "is it arriving?", amplitude-independently,
+    so no new signal was needed. Don't fix this class of thing by moving a
+    threshold; that just trades false alarms for blindness.
+
 ### Lending / site / release
 8. **Loop suppression matters in Phase 3 (MIDI)** — inbound CC must not trigger outbound CC. Spec §3.5.1.
 19. **The logo lives in TWO files** — `renderer/assets/jp-logo.png` (panel) and `docs/assets/img/jp-logo.png` (site). Update both, then regenerate the favicons with `uv run scripts/make-favicons.py` — they are the monogram TRACED from `jp-logo.png` (cream on an opaque dark square; the script gates the trace against the source), not a `sips` crop of the full logo. The old sips crop is why the favicon read "ATCHE" at 32px and vanished on light tab bars. **After changing them, OPEN the served files and look** — matching local/served hashes proved nothing the one time the local files never changed.

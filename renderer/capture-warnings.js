@@ -19,8 +19,20 @@
 //   no-signal             elapsedMs > 8000  && runningPeak < 0.03
 //                         → "press Save on the JX" (amber)
 //   quiet                 elapsedMs > 6000  && runningPeak < 0.15
-//                         → "raise INPUT GAIN" (amber)
+//                         && NOT fskSeen
+//                         → "JP will boost it on decode" (amber)
 //   null                  otherwise — no warning
+//
+// `fskSeen` (2026-11-28) suppresses the quiet warning once real FSK has
+// been detected in this capture. Windows input runs around 0.086 at the
+// 2x default gain (trap #32) — permanently under the 0.15 quiet
+// threshold — so every Windows user saw that warning on every successful
+// capture. Chris's own written procedure tells readers to ignore it
+// twice (docs/user-feedback.md), which is the worst thing a warning can
+// train people to do. Level is only worth mentioning when the dump ISN'T
+// arriving; once the frequency gate says it is, loudness is moot. The
+// caller latches it, because fskLive drops during the inter-bank pilot
+// and an unlatched flag would make the warning flicker back mid-dump.
 //
 // Each state auto-clears as soon as the underlying condition resolves
 // (the classifier is pure; the raf loop calls it every frame and
@@ -53,7 +65,7 @@
     'clipping':            '⚠ CLIPPING — input gain is high and may fail to decode. JP will try; if it can\'t, you\'ll be asked to recalibrate.',
     'no-signal-escalated': '⚠ No audio detected after 20 s. Check that the right INPUT DEVICE is selected, your cable is connected, and the JX is on. Click Cancel to try again.',
     'no-signal':           '⚠ No audio detected yet. Press Save on the JX-3P, or check your cable / input device selection above.',
-    'quiet':               'Signal is quiet — JP will boost it on decode. Usually fine.',
+    'quiet':               'Signal is quiet and no dump detected yet — JP will boost it on decode.',
   });
 
   // Color for each state. Roland red = severe (action required now),
@@ -73,6 +85,9 @@
   //   runningPeak  modal-scoped max-of-all-peaks (0..1)
   //   elapsedMs    ms since startRecording() began
   //   totalSignalMs cumulative ms where peak > SIGNAL_THRESHOLD_LIVE
+  //   fskSeen      true once real FSK has been detected this capture
+  //                (latched by the caller). Omit it and behaviour is
+  //                unchanged, so old callers and tests still hold.
   //
   // Returns one of: 'clipping' | 'no-signal-escalated' | 'no-signal' | 'quiet' | null
   /**
@@ -89,16 +104,21 @@
    * @param {number} args.runningPeak    Modal-scoped max-of-all-peaks in [0, 1]
    * @param {number} args.elapsedMs      Ms since startRecording() began
    * @param {number} args.totalSignalMs  Cumulative ms above signalThreshold
+   * @param {boolean} [args.fskSeen]     True once real FSK has been seen
+   *                                     this capture (latched by caller)
    * @returns {CaptureWarn | null}
    */
-  function classifyCaptureWarning({ peak, runningPeak, elapsedMs, totalSignalMs }) {
+  function classifyCaptureWarning({ peak, runningPeak, elapsedMs, totalSignalMs, fskSeen }) {
     const t = CAPTURE_WARN_THRESHOLDS;
     if (peak >= t.CLIPPING_PEAK)                              return 'clipping';
     if (elapsedMs > t.NO_SIGNAL_ESCALATED_ELAPSED_MS
         && totalSignalMs < t.NO_SIGNAL_ESCALATED_TOTAL_MS)    return 'no-signal-escalated';
     if (elapsedMs > t.NO_SIGNAL_ELAPSED_MS
         && runningPeak < t.NO_SIGNAL_RUNNING_PEAK)            return 'no-signal';
-    if (elapsedMs > t.QUIET_ELAPSED_MS
+    // Quiet is only worth saying while nothing is coming through. Once the
+    // frequency gate has seen real FSK, a low level is just a quiet rig.
+    if (!fskSeen
+        && elapsedMs > t.QUIET_ELAPSED_MS
         && runningPeak < t.QUIET_RUNNING_PEAK)                return 'quiet';
     return null;
   }
