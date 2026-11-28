@@ -183,11 +183,37 @@ so a mismatch was the correct answer. **Verify is only meaningful on data
 captured from that synth in the same session.** Any Verify feature built into
 the app has to make that impossible to get wrong.
 
-Next experiment, decisive and cheap: change KT USB Audio 2's rate to 44.1 kHz,
-leave everything else, re-run Verify. Note that this makes the output rate
-MATCH the WAV, so no resampling happens at all — if it fails, the naive
-"resampling causes jitter" reading is inverted and the real mechanism is
-something else.
+**Rate experiment on the Mac, 2026-11-28: ALSO PASSED. macOS cannot reproduce
+this.** KT USB Audio 2 was set to 44.1 kHz (so the output rate MATCHES the WAV
+and nothing is resampled at all), everything else unchanged, same Verify: both
+banks stepped clean and settled on A1.
+
+So on macOS, every combination we can set verifies bit-accurate:
+
+| Output | Result |
+|---|---|
+| 48 kHz, 24-bit, 2 ch (resampled from the WAV's 44.1) | PASS |
+| 44.1 kHz, 24-bit, 2 ch (no resampling) | PASS |
+
+with the input fixed at 48 kHz / 16-bit / 1 ch throughout. Depth, channels and
+rate all mismatched at some point and none of it mattered. CoreAudio's
+conversion is clean enough either way.
+
+**Conclusion: Chris's failure is specific to Windows, not to the format pair.**
+The suspect is WASAPI's shared-mode mixer, which is a different resampler from
+CoreAudio's. Nothing more can be learned on a Mac — the next test has to run on
+the Vivobook from a CI-built installer.
+
+**This also settles the design question.** A format-mismatch warning must be
+Windows-only. Shipped cross-platform it would fire on Daniel's Mac at every
+launch, on a machine that is demonstrably fine — exactly the kind of warning
+Chris already tells people to ignore (item e).
+
+**Procedure note for whoever runs this next:** the JX drops out of tape mode
+after every run. Press [TAPE MEMORY] > [15] immediately before each Play, and
+confirm Tape Memory is lit. An unarmed synth ignores the audio completely and
+sits on A1, which looks exactly like a pass. That cost us one false result
+here.
 
 **b. His working settings, for the record.** Input: 16-bit 48000 Hz, volume
 100%, enhancements Off. Output: 16-bit 48000 Hz ("NB: MUST match Input
