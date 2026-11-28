@@ -170,8 +170,24 @@ is NOT yet explained is the direction: the app's WAV is 44.1 kHz, so Daniel's
 48 kHz output IS being resampled, and works. A naive reading of the v0.8.5
 mechanism would predict the opposite.
 
-Next experiment, decisive and cheap: change KT USB Audio 2's rate on the Mac
-and re-run Verify. Baseline it at 48 first.
+**Baseline Verify on Daniel's Mac, 2026-11-28: PASSED.** Capture from the JX,
+apply, then send the same data back with Tone Verify (15). Both banks stepped
+1–16 cleanly and settled. So his 16-bit/1ch input against 24-bit/2ch output is
+genuinely bit-accurate, not merely unnoticed — depth and channel mismatch are
+ruled out by a real integrity check, not an assumption.
+
+**Procedure trap worth knowing:** the first Verify attempt that day FAILED
+(11–16 flashing) and meant nothing. Verify compares against what is in the
+synth's memory right now, and the bank being sent was an older library entry,
+so a mismatch was the correct answer. **Verify is only meaningful on data
+captured from that synth in the same session.** Any Verify feature built into
+the app has to make that impossible to get wrong.
+
+Next experiment, decisive and cheap: change KT USB Audio 2's rate to 44.1 kHz,
+leave everything else, re-run Verify. Note that this makes the output rate
+MATCH the WAV, so no resampling happens at all — if it fails, the naive
+"resampling causes jitter" reading is inverted and the real mechanism is
+something else.
 
 **b. His working settings, for the record.** Input: 16-bit 48000 Hz, volume
 100%, enhancements Off. Output: 16-bit 48000 Hz ("NB: MUST match Input
