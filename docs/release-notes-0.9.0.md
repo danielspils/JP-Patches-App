@@ -7,7 +7,12 @@ I received a helpful email from a PC user who was able to use JP Patches, but id
 - Warns when the cable's output volume is turned down, so a send can't fail silently at half amplitude (the September problem).
 - A static low-output hint on Windows.
 - A failed cable routing now stops the transfer with a message instead of quietly sending out the wrong device.
-- Memory Protect check-in on the done screen.
+- Memory Protect check-in on the done screen. It now tells you what to look for: all 16 buttons lighting at once.
+- A "Wanna test first?" link explains the JX's own Verify button, which checks your data against the synth without overwriting anything.
+
+## CAPTURE
+
+- The "signal is quiet" message no longer appears once JP can see the dump arriving. On Windows it used to show on every successful capture.
 
 ## WINDOWS INSTALL FIXES
 
