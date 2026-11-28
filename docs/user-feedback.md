@@ -71,7 +71,11 @@ that a blind Load would have written silently. Nothing in the app or the online
 help mentions it. See the Documentation item below.
 
 **2. First run could not create the Python environment. FIXED in 0.9.0 —
-VERIFIED on packaged macOS, 2026-11-28.**
+VERIFIED on packaged macOS AND on Windows under `C:\Program Files`,
+2026-11-28.** The Windows run is the one that matters, since that is Chris's
+exact situation: a CI-built installer into Program Files, launched as a normal
+user with no Administrator step. Capture decoded 32/32 patches, send and
+Verify both clean.
 
 Verification, for the record, because the fix had never been run anywhere
 until this morning: built an unsigned DMG on Electron 35.7.5, installed it to
@@ -215,10 +219,36 @@ with the input fixed at 48 kHz / 16-bit / 1 ch throughout. Depth, channels and
 rate all mismatched at some point and none of it mattered. CoreAudio's
 conversion is clean enough either way.
 
-**Conclusion: Chris's failure is specific to Windows, not to the format pair.**
-The suspect is WASAPI's shared-mode mixer, which is a different resampler from
-CoreAudio's. Nothing more can be learned on a Mac — the next test has to run on
-the Vivobook from a CI-built installer.
+**Then the same tests ran on the Vivobook (Windows 11, CI build of `ca94232`,
+installed to `C:\Program Files`), 2026-11-28. Verify passed every time.**
+
+| Windows output format | Verify |
+|---|---|
+| 32-bit, 48000 Hz (as found) | PASS |
+| 24-bit, 44100 Hz | PASS |
+
+with the input fixed at 1 ch / 16-bit / 48000 Hz, volume 100 on both, and
+audio enhancements left ON at Device Default Effects. So on Daniel's Windows
+box the bit depths differ (16 in, 32 out), the enhancements are on, the rate
+can be mismatched — and every send is still bit-accurate.
+
+**So the finding is NOT reproducible.** Two Macs and one Windows machine, on
+the same recommended cable, cannot be made to fail by any format combination
+available in the OS. Whatever Chris hit is specific to his machine — his
+cable unit, his driver, or something not visible in these settings.
+
+**Where that leaves it: no code change is justified.** A format-mismatch
+warning would fire on three machines that are demonstrably fine and catch
+nothing we can demonstrate. His own fix worked for him, which is what matters
+for him; a second report from someone else is what would make this actionable.
+Chris cannot re-test before January.
+
+**Noticed while testing, unverified:** the Send modal picked
+`Communications - Speakers (KT USB Audio)` as the output, and the capture log
+shows `Communications - Headset (KT USB Audio)` as the input. Those are the
+Windows *communications* endpoints, the siblings trap #34 warns about, not the
+plain ones. Both worked here. Worth knowing the app lands on them by default
+if this ever comes up again.
 
 **This also settles the design question.** A format-mismatch warning must be
 Windows-only. Shipped cross-platform it would fire on Daniel's Mac at every
