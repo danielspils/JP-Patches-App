@@ -66,7 +66,7 @@ const VOLUME_PROBE = app.isPackaged
 // An ABSOLUTE path is used as-is by uv: no child directory is created for it
 // (docs.astral.sh/uv/concepts/projects/config). uv warns against sharing one
 // absolute environment between projects, which is why dev and packaged get
-// separate directories — dev runs against Bruce's live clone at ~/JP-Patches,
+// separate directories — dev runs against the live jx3p clone at ~/JP-Patches,
 // whose dependency set can differ from the bundled copy's, and one shared
 // venv would make uv re-sync every time the two alternated.
 function jx3pVenvPath() {

@@ -70,7 +70,23 @@ specific rate:
 that a blind Load would have written silently. Nothing in the app or the online
 help mentions it. See the Documentation item below.
 
-**2. First run could not create the Python environment. FIXED in 0.9.0.**
+**2. First run could not create the Python environment. FIXED in 0.9.0 —
+VERIFIED on packaged macOS, 2026-11-28.**
+
+Verification, for the record, because the fix had never been run anywhere
+until this morning: built an unsigned DMG on Electron 35.7.5, installed it to
+/Applications, captured from the JX. Decode success, 32 patches, and the
+environment appeared at
+`~/Library/Application Support/jp-patches/jx3p-venv`. Then deleted that
+directory and captured again to test the cold path every updating user will
+hit: it rebuilt itself and decoded, success, 32 patches. **The one-time
+rebuild does not break the first capture after an update.**
+
+One attempt in between did not reach the capture log and was never explained.
+The cold path has since been exercised deliberately and works, so it is
+recorded here and not chased.
+
+
 
 Exact errors, in order. First:
 `C:\Program Files\JP Patches\resources\jx3p\.venv: Access is denied. (os error 5)`
