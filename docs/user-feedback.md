@@ -175,10 +175,13 @@ check, and it is the only reason his finding 1 was catchable at all.
 
 That second one **qualifies trap #21**, which says Memory Protect is
 "undetectable in tape mode (no return channel)." True for the APP — but not for
-the user, who gets a clear signal on the panel before any audio plays. His note
-is untested by us; confirm on a JX, then fold the LED signature into the 0.9.0
-Memory-Protect check-in copy, which currently cannot point at anything the user
-can see.
+the user, who gets a clear signal on the panel before any audio plays.
+
+**CONFIRMED on Daniel's JX, 2026-11-28.** All 16 lit at once, then the panel
+returned to patch 1 with Tape Memory still solid — the JX refuses at the button
+press, before any audio. Chris's observation stands. Fold the LED signature
+into the 0.9.0 Memory-Protect check-in copy, which currently cannot point at
+anything the user can see.
 
 **e. He tells users to ignore one of our warnings.** Twice: "Verify the app
 shows data being received (ignore warning about 'signal is quiet')." That
