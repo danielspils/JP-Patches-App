@@ -133,11 +133,16 @@ in it are worth acting on — see below.
 
 ### What his notes reveal
 
-**a. His cable is a MOSWAG, not the one the site recommends.** "MOSWAG USB-C
-to Dual 6.35mm Audio Cable (appears in Windows as KT USB Audio)." So it
-enumerates as the same KT chipset, and trap #39's two-devices-with-separate-
-controls behavior applies to it. Worth knowing that the site's recommendation
-is not what the one detailed Windows report was produced on.
+**a. He is on the cable the site recommends.** "MOSWAG USB-C to Dual 6.35mm
+Audio Cable (appears in Windows as KT USB Audio)" — the same MOSWAG the
+index page links (`B0G43JQJXT`), and it enumerates as the KT chipset, so trap
+#39's two-devices-with-separate-controls behavior applies to it.
+
+**This raises the stakes on finding 1.** It is not one person's odd hardware.
+Every Windows user who follows the site's recommendation is on Chris's exact
+cable, and the Windows default is apparently a format mismatch between its two
+halves, since that is what he got out of the box with "default plug-and-play
+Win11 settings." His bit error may be the default experience on Windows.
 
 **b. His working settings, for the record.** Input: 16-bit 48000 Hz, volume
 100%, enhancements Off. Output: 16-bit 48000 Hz ("NB: MUST match Input
