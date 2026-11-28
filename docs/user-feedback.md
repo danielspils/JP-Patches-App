@@ -147,10 +147,31 @@ halves, since that is what he got out of the box with "default plug-and-play
 Win11 settings." His bit error may be the default experience on Windows.
 
 Since Daniel runs the same cable on a Windows box that has never shown this,
-**the one free experiment is to look at his own Win11 input and output formats
-for that device.** If they already match, the theory holds and the fix is a
-mismatch warning. If they differ and his sends still verify clean, the theory
-is wrong and this needs rethinking from the start.
+the first free experiment was to read his own formats.
+
+**Result, read off Daniel's Mac 2026-11-28 — "they must match exactly" is
+WRONG, and this narrows the finding usefully:**
+
+| | KT USB Audio 1 (in) | KT USB Audio 2 (out) |
+|---|---|---|
+| Rate | 48,000 Hz | 48.0 kHz |
+| Depth | 16-bit Integer | **24-bit Integer** |
+| Channels | 1 ch | **2 ch** |
+| Volume | 1.0 / 0.0 dB | 1.0 / 0.0 dB both |
+
+His bit depth and channel count do NOT match and his sends work. So neither
+is the cause. The only thing the two halves share is the **sample rate**, and
+that is also the only property that can affect FSK timing — a depth or channel
+conversion does not move a zero crossing, a rate conversion does.
+
+So the finding is almost certainly **sample rate**, not "format", and Chris
+fixed his by matching the rate as a side effect of matching everything. What
+is NOT yet explained is the direction: the app's WAV is 44.1 kHz, so Daniel's
+48 kHz output IS being resampled, and works. A naive reading of the v0.8.5
+mechanism would predict the opposite.
+
+Next experiment, decisive and cheap: change KT USB Audio 2's rate on the Mac
+and re-run Verify. Baseline it at 48 first.
 
 **b. His working settings, for the record.** Input: 16-bit 48000 Hz, volume
 100%, enhancements Off. Output: 16-bit 48000 Hz ("NB: MUST match Input
