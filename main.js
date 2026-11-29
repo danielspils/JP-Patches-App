@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -22,6 +22,33 @@ const execFileAsync = promisify(execFile);
 app.setName('jp-patches');
 
 const REPO_URL     = 'https://github.com/danielspils/JP-Patches-App';
+const SITE_URL     = 'https://jx-3p.com/';
+
+// About box. macOS gets this free under the app menu (`role: 'about'`), but
+// Windows has NO app menu, so until 29 Nov 2026 a Windows user had no way to
+// see the version at all. Two people hit that in two days: Chris, who wanted
+// to check his version before updating to 0.9.0 (docs/user-feedback.md), and
+// Daniel on the Vivobook the day before, independently.
+//
+// Not `app.showAboutPanel()`: its `website` option is Linux-only, so the
+// jx-3p.com link Chris asked for would silently vanish on Windows. A plain
+// message box renders the same everywhere and can carry the link as a button.
+function showAboutDialog() {
+  dialog.showMessageBox({
+    type: 'none',
+    icon: nativeImage.createFromPath(path.join(__dirname, 'renderer', 'assets', 'jp-logo.png')),
+    message: 'JP Patches',
+    detail: `Version ${app.getVersion()}\n\n`
+      + 'A companion app for the Roland JX-3P and PG-200.\n'
+      + 'Not affiliated with Roland Corporation.\n\n'
+      + `\u00a9 ${new Date().getFullYear()} Daniel Spils`,
+    buttons: ['OK', 'Visit jx-3p.com'],
+    defaultId: 0,
+    cancelId: 0,
+  }).then(({ response }) => {
+    if (response === 1) shell.openExternal(SITE_URL);
+  });
+}
 
 // When the app is packaged into a .dmg, vendor/jx3p and vendor/uv/uv are
 // copied into Contents/Resources/ via electron-builder extraResources. In dev
@@ -275,6 +302,13 @@ function buildAppMenu() {
     {
       role: 'help',
       submenu: [
+        // macOS already has About under the app menu, where Mac users look
+        // for it; adding a second one to Help would be clutter. Everywhere
+        // else this is the only one there is.
+        ...(isMac ? [] : [
+          { label: 'About JP Patches', click: showAboutDialog },
+          { type: 'separator' },
+        ]),
         {
           label: 'JP Patches on GitHub',
           click: () => shell.openExternal(REPO_URL),
