@@ -50,6 +50,18 @@ function showAboutDialog() {
   });
 }
 
+// Menu → Settings… . The modal itself lives in the renderer
+// (showAudioSettingsModal), so this just asks the focused window to open it.
+// The panel's gear icon STAYS: it is part of the panel, which is the app's
+// whole visual argument, and it is where anyone who already found the panel
+// will reach for it. This is a second door for people who look in menus —
+// Chris did not notice the gear for his first few sessions
+// (docs/user-feedback.md). Both doors call the same modal.
+function openAudioSettings() {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  if (win) win.webContents.send('open-audio-settings');
+}
+
 // When the app is packaged into a .dmg, vendor/jx3p and vendor/uv/uv are
 // copied into Contents/Resources/ via electron-builder extraResources. In dev
 // (npm start), fall back to the user's local clone of Bruce's tool at
@@ -244,6 +256,8 @@ function buildAppMenu() {
           click: () => checkForUpdates({ manual: true }),
         },
         { type: 'separator' },
+        { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: openAudioSettings },
+        { type: 'separator' },
         { role: 'hide' },
         { role: 'hideOthers' },
         { type: 'separator' },
@@ -253,6 +267,16 @@ function buildAppMenu() {
     {
       label: 'File',
       submenu: [
+        // Settings lives under the app menu on macOS (the platform
+        // convention, Cmd+,) and under File everywhere else. Chris asked for
+        // it in Help (docs/user-feedback.md) because that is where he looked,
+        // but Help is where no other Windows app keeps settings, so a menu
+        // item there would be as hard to find for everyone else as the gear
+        // was for him. File is where Windows users look.
+        ...(isMac ? [] : [
+          { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: openAudioSettings },
+          { type: 'separator' },
+        ]),
         { role: 'close' },  // Cmd+W — closes the window (app stays in dock)
       ],
     },

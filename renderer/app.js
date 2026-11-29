@@ -12054,6 +12054,13 @@ async function init() {
       saveLibraryDebounced();
     });
   }
+  // Menu → Settings… . Same modal the panel's gear opens; the gear stays.
+  // Guarded like its siblings so an older preload can't break boot.
+  if (typeof window.api.onOpenAudioSettings === 'function') {
+    window.api.onOpenAudioSettings(() => {
+      if (typeof showAudioSettingsModal === 'function') showAudioSettingsModal();
+    });
+  }
   // v0.7.1: standalone Help → Audio Diagnostics modal removed (canary
   // check + bug-report flow folded into the Audio Settings modal). The
   // IPC channel + preload binding stay as harmless dead code.

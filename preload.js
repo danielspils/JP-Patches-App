@@ -60,6 +60,8 @@ contextBridge.exposeInMainWorld('api', {
   // clicked; renderer opens showAudioDiagnosticsModal(). One-way push,
   // no payload needed.
   onAudioDiagnosticsOpen: (cb) => ipcRenderer.on('audio-diagnostics-open', () => cb()),
+  // Menu → Settings… opens the same modal the panel's gear icon opens.
+  onOpenAudioSettings: (cb) => ipcRenderer.on('open-audio-settings', () => cb()),
   // Open an external URL via the OS default browser. Main-side handler
   // is allowlisted to the JP Patches GitHub repo + jx-3p.com (callers:
   // Audio Diagnostics "Report this bug", lending-library "explore
