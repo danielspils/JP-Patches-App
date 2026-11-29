@@ -137,4 +137,66 @@ When JP Patches gets a real user manual (README, in-app help, or `USER_MANUAL.md
 
 - **`dawidd6/action-send-mail` still runs on Node 20** (known leftover, 10 Nov 2026). Every other action in this repo moved to a Node 24 runtime — checkout@v5, setup-node@v5, upload-artifact@v6 — and run 42847050358 confirms Build Windows is clean. `download-report.yml` still prints "Node.js 20 is deprecated … dawidd6/action-send-mail@4226df7". It is pinned to a SHA on purpose (f4fd88f) because it receives the Gmail App Password, which bypasses 2FA and is the recovery address for Apple Developer, Azure, GitHub and Cloudflare. So this is NOT a tag bump: it means reading the action's newer releases, picking one that runs Node 24, and pinning its full 40-character SHA. GitHub is forcing it onto Node 24 for now, so nothing is broken — but that forcing ends eventually.
 
+### From Chris's feedback, 29 Nov 2026 (`docs/user-feedback.md`)
+
+Four ideas from the first user to give a detailed report. Ordered by value per
+hour, not by his numbering. None are blocking.
+
+- **About box — real gap on Windows, do this first (~1 hour).** `{ role:
+  'about' }` lives in the macOS app menu, which Windows does not have, so a
+  Windows user has NO way to see the version number. Chris wanted to check his
+  version before updating to 0.9.0 and could not; Daniel hit the identical wall
+  on the Vivobook a day earlier, independently. Two people found it in two
+  days. Fix: an explicit "About JP Patches" item in the **Help** menu on
+  win32 (keep the native macOS one where it is — that is where Mac users look),
+  showing version, the jx-3p.com link, and the copyright line. Chris also
+  suggests moving "Check for Updates…" in beside it; it is already in the Help
+  menu on both platforms, so that part is done.
+
+- **Backup and restore (~half a day, plus the validation decision).** Chris's
+  real need, and the reason he raised library.json at all: his patches were
+  used on a published LP and he is hand-copying the file to cloud, USB and
+  paper. He wants Backup/Restore or Export/Import covering the whole library.
+
+  His warning is the valuable part, and it comes from having cleaned up after
+  it: "Users like to tinker with exported files if they can and nearly always
+  manage to break them in the process." Two options, and he argues for the
+  second:
+  - Validate every field on import — parameter ranges (his example: a `noise`
+    waveform is legal on DCO-2 but not DCO-1) AND structural consistency (32
+    tones in two banks of 16, every tone carrying all its parameters).
+  - Or **checksum the export and verify it on import**, rejecting anything
+    edited outside the app with a "corrupt file" message.
+
+  Take the checksum. It is a fraction of the work, it cannot drift out of sync
+  with the schema the way a hand-written validator would, and the app is where
+  patches are meant to be edited anyway. Note it does NOT remove the need for
+  the existing import guards — `isDecodeAllDefault` / `allPatchesIdentical` /
+  `describeUnsupportedImport` still apply to WAV and JSON imports (trap #25).
+
+- **Settings in a menu as well as the cogwheel (~1 hour).** Chris: "I didn't
+  even notice the icon for the first few times I used the app." He suggests
+  moving it to the Help menu.
+
+  **Keep the cogwheel.** It sits above the PG-200 display because it belongs to
+  the panel, and the panel is the app's whole visual argument; a settings item
+  buried in a menu is not more discoverable for someone who already found the
+  panel. But his complaint is real and it is about discovery, not placement.
+  ADD a menu item that opens the same modal, leave the cogwheel alone. Help is
+  the wrong home for it on macOS (it belongs under the app menu); put it where
+  each platform expects and have both call the same handler.
+
+- **Recent events window (~2 hours, ultra-low priority).** A small table of
+  the capture log: date and time, tone or sequence, decode success or the error.
+  The data is already in `library.captureLog` (capped at 30 — see below) and is
+  already the first thing asked for when a capture fails, so surfacing it would
+  save the "find library.json and paste me the captureLog" round trip. Chris
+  rates it lowest himself.
+
+**Closed by this feedback:** splitting `captureLog` into its own file. Chris
+withdrew it once he learned the log is capped at 30 entries — "There is no
+need to carve it off into a separate file." He had raised it after rescuing a
+customer's app whose log had grown past 1 GB. The cap already does what he
+wanted.
+
 - **(Add new items here as they come up.)**

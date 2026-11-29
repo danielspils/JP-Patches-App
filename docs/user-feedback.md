@@ -304,6 +304,70 @@ Also in his notes, minor: he keeps Memory Protect ON during every Save "to
 prevent any accidental boo-boos" — a safety habit we never suggest. And the
 "Loading Sequences" list is misnumbered, starting at 2.
 
+---
+
+## 2026-11-29 — Chris, after running v0.9.0
+
+Confirmed the fix himself: "`.venv` is no longer in the Program Files folders;
+there is now a `jx3p-venv` in the AppData section. So that should survive
+future updates." He has not reconnected the synth yet, so the Memory Protect
+and quiet-signal copy are still unseen by him.
+
+On the Verify link: "very useful, especially for anyone who is trying to fly
+the synth without a copy of the Roland manual." That is the argument for
+documenting the JX's own features inside the app, not only ours.
+
+**His format finding is probably closed.** He cannot recall or recreate his
+original cable settings and will try again later in the week, so the
+before-state is likely gone. Treat it as closed unless a second user reports
+the same thing.
+
+**He asked how the audio path works**, reasoning that "if there are
+intermediate files, then I could imagine that a formatting incompatibility
+might flip the odd bit the wrong way. It would still be a valid data structure
+in the audio stream, but the JX-3P would see the mismatch at the bit level."
+
+There ARE intermediate WAVs in both directions:
+- **Capture:** audio comes into memory through Web Audio (`getUserMedia` →
+  ScriptProcessor → Float32 chunks), is concatenated and trimmed in the
+  renderer, converted to 16-bit PCM, and written to a temp WAV (`record-to-wav`
+  in main.js) at the capture device's NATIVE rate. `jx3p wav-to-json` decodes
+  that file.
+- **Send:** `jx3p json-to-wav` writes a temp WAV, always 16-bit mono 44.1 kHz,
+  and an HTML `<audio>` element plays that file out the cable.
+
+But the files are not where a format mismatch could bite, because JP writes
+both of them itself to a fixed spec. The conversion outside our control is at
+playback, in the OS mixer, between our 44.1 kHz file and whatever rate the
+output device is set to. That is the real candidate, and it is exactly what
+the 28 Nov tests could not make fail on three machines.
+
+**On the log file** — satisfied by the 30-entry cap: "If the app prunes the
+logs so that only the last 30 entries are kept then that is completely fine.
+There is no need to carve it off into a separate file." His reason for raising
+it is worth keeping: he once had to rescue a customer's app whose log file had
+grown past 1 GB and was slowing everything down. The instinct was right even
+though the cap was already there.
+
+**Four feature ideas, all his** — written up in `future-features.md`:
+
+1. **Backup and restore**, or export/import, covering the whole library.
+   With a warning from experience: "Users like to tinker with exported files if
+   they can and nearly always manage to break them in the process." He
+   recommends a checksum over field-by-field validation, to reject hand-edited
+   files outright: "the best place to edit the patches and sequences is in the
+   app."
+2. **An About box.** He could not find the version number before upgrading.
+   **This is a real gap on Windows:** `{ role: 'about' }` only exists under the
+   macOS app menu, so Windows has no About anywhere — its Help menu has just
+   "JP Patches on GitHub" and "Check for Updates…". Daniel hit the same thing
+   on the Vivobook the day before, independently.
+3. **Settings in a menu** rather than only the cogwheel. He did not notice the
+   cogwheel for his first few sessions.
+4. **A "recent events" window** showing the capture log: date and time, tone or
+   sequence, and success or the error message. His own words: ultra-low
+   priority, but the data is already there.
+
 ## 2026-06-14 — unnamed user
 
 A WAV would not decode. Cause: a metronome click had been accidentally mixed
