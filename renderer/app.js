@@ -7993,7 +7993,7 @@ function showRecentCapturesModal() {
 
   const h = document.createElement('h2');
   h.className = 'modal-title';
-  h.textContent = 'Recent Captures';
+  h.textContent = 'Recent Tape Memory Captures';
 
   const body = document.createElement('div');
   body.className = 'modal-body';

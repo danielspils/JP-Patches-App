@@ -344,7 +344,7 @@ function buildAppMenu() {
       role: 'help',
       submenu: [
         {
-          label: 'Recent Captures…',
+          label: 'Recent Tape Memory Captures…',
           click: () => sendToWindow('recent-events-open'),
         },
         { type: 'separator' },

@@ -93,8 +93,8 @@
   // What the window says when there is nothing to show. Distinguishing "never
   // captured" from "no log" is not worth it to a user; both mean the same
   // thing to them.
-  const EMPTY_MESSAGE = 'No captures recorded yet. '
-    + 'Captures from the JX-3P show up here once you’ve made one.';
+  const EMPTY_MESSAGE = 'No tape memory captures yet. '
+    + 'Saving patches or a sequence from the JX-3P adds a line here.';
 
   const exported = { toRow, toRows, describeResult, isGoodCapture, formatWhen, EMPTY_MESSAGE };
   if (typeof window !== 'undefined') Object.assign(window, exported);

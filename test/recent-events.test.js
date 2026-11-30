@@ -133,5 +133,5 @@ test('formatWhen — a missing timestamp shows a dash, not Invalid Date', () => 
 });
 
 test('EMPTY_MESSAGE is a sentence, not a shrug', () => {
-  assert.match(EMPTY_MESSAGE, /No captures recorded yet/);
+  assert.match(EMPTY_MESSAGE, /No tape memory captures yet/);
 });
