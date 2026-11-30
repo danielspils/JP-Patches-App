@@ -1,6 +1,13 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
+const crypto = require('node:crypto');
+const {
+  canonicalJson,
+  buildEnvelope,
+  describeBackupProblem,
+  backupFilename,
+} = require('./renderer/backup-file.js');
 const fs = require('fs');
 const os = require('os');
 const { exec, execFile } = require('child_process');
@@ -57,9 +64,13 @@ function showAboutDialog() {
 // will reach for it. This is a second door for people who look in menus —
 // Chris did not notice the gear for his first few sessions
 // (docs/user-feedback.md). Both doors call the same modal.
-function openAudioSettings() {
+function sendToWindow(channel) {
   const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
-  if (win) win.webContents.send('open-audio-settings');
+  if (win) win.webContents.send(channel);
+}
+
+function openAudioSettings() {
+  sendToWindow('open-audio-settings');
 }
 
 // When the app is packaged into a .dmg, vendor/jx3p and vendor/uv/uv are
@@ -273,6 +284,12 @@ function buildAppMenu() {
         // but Help is where no other Windows app keeps settings, so a menu
         // item there would be as hard to find for everyone else as the gear
         // was for him. File is where Windows users look.
+        // Back Up / Restore sit in File on every platform: they are the only
+        // two things in this app that produce or consume a file the user
+        // names and keeps, which is what a File menu is for.
+        { label: 'Back Up Library…',  click: () => sendToWindow('library-backup') },
+        { label: 'Restore Library…', click: () => sendToWindow('library-restore') },
+        { type: 'separator' },
         ...(isMac ? [] : [
           { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: openAudioSettings },
           { type: 'separator' },
@@ -326,6 +343,11 @@ function buildAppMenu() {
     {
       role: 'help',
       submenu: [
+        {
+          label: 'Recent Captures…',
+          click: () => sendToWindow('recent-events-open'),
+        },
+        { type: 'separator' },
         // macOS already has About under the app menu, where Mac users look
         // for it; adding a second one to Help would be clutter. Everywhere
         // else this is the only one there is.
@@ -789,6 +811,120 @@ ipcMain.handle('load-library', () => {
 ipcMain.handle('save-library', (_e, data) => {
   try {
     fs.writeFileSync(getLibraryPath(), JSON.stringify(data, null, 2), 'utf8');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+// ── Backup / Restore ─────────────────────────────────────────────
+//
+// Chris was hand-copying library.json out of AppData to cloud, USB and paper
+// because some of his patches were used on a published LP
+// (docs/user-feedback.md). These two handlers are that, as menu items.
+//
+// Envelope shape, canonical serialization and the rejection messages live in
+// renderer/backup-file.js so they are unit-testable; the hashing, the dialogs
+// and the filesystem are here.
+//
+// The file goes ONLY where the user points the save dialog. A backup sitting
+// next to the original does not survive the disk dying, which is the whole
+// point of the request.
+
+// A real SHA-256 over the canonical form. Node has crypto; the renderer does
+// not (contextIsolation), which is the other reason hashing lives in main.
+function backupChecksum(library) {
+  return crypto.createHash('sha256').update(canonicalJson(library), 'utf8').digest('hex');
+}
+
+// Write the whole library to a file the user chooses. The renderer hands over
+// its in-memory library rather than main re-reading library.json, so a backup
+// taken right after an edit includes that edit even if the debounced save
+// hasn't landed yet.
+ipcMain.handle('library-backup-save', async (e, library) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  try {
+    if (!library || typeof library !== 'object') {
+      return { ok: false, error: 'Nothing to back up.' };
+    }
+    const dlg = await dialog.showSaveDialog(win, {
+      title: 'Back Up Library',
+      defaultPath: backupFilename(new Date()),
+      filters: [{ name: 'JP Patches backup', extensions: ['json'] }],
+    });
+    if (dlg.canceled || !dlg.filePath) return { ok: false, canceled: true };
+
+    const envelope = buildEnvelope({
+      library,
+      appVersion: app.getVersion(),
+      createdAt:  new Date().toISOString(),
+      checksum:   backupChecksum(library),
+    });
+    fs.writeFileSync(dlg.filePath, JSON.stringify(envelope, null, 2), 'utf8');
+    return { ok: true, path: dlg.filePath };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+// Restore. Deliberately does NOT hand the library back to the renderer to
+// swap in live: replacing the whole library under a running UI means
+// re-pointing every open view, the active banks, the sequence editor and the
+// undo stack, and any miss leaves a half-restored session. Instead we write
+// library.json and relaunch, so the restored file comes up through the normal
+// load path that every launch already uses.
+//
+// The current library is copied aside first (same .bak- convention as the
+// existing pre-migration and pre-share copies in that folder), so restoring
+// the wrong file is undoable.
+ipcMain.handle('library-backup-restore', async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  try {
+    const dlg = await dialog.showOpenDialog(win, {
+      title: 'Restore Library',
+      properties: ['openFile'],
+      filters: [{ name: 'JP Patches backup', extensions: ['json'] }],
+    });
+    if (dlg.canceled || !dlg.filePaths || !dlg.filePaths[0]) {
+      return { ok: false, canceled: true };
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(fs.readFileSync(dlg.filePaths[0], 'utf8'));
+    } catch {
+      return { ok: false, error: 'That file isn\u2019t readable as JSON.' };
+    }
+
+    const recomputed = (parsed && parsed.library && typeof parsed.library === 'object')
+      ? backupChecksum(parsed.library)
+      : '';
+    const problem = describeBackupProblem(parsed, recomputed);
+    if (problem) return { ok: false, error: problem };
+
+    const confirm = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: 'Replace your library?',
+      detail: 'This replaces every patch and sequence in JP Patches with the '
+        + `contents of that backup${parsed.createdAt ? `, made ${parsed.createdAt.slice(0, 10)}` : ''}.\n\n`
+        + 'A copy of your current library is saved first, so this can be undone.\n\n'
+        + 'JP Patches will restart.',
+      buttons: ['Cancel', 'Replace and Restart'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (confirm.response !== 1) return { ok: false, canceled: true };
+
+    const libPath = getLibraryPath();
+    if (fs.existsSync(libPath)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      fs.copyFileSync(libPath, `${libPath}.bak-pre-restore-${stamp}`);
+    }
+    fs.writeFileSync(libPath, JSON.stringify(parsed.library, null, 2), 'utf8');
+
+    // Relaunch so the restored file loads through the normal startup path.
+    app.relaunch();
+    app.exit(0);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };

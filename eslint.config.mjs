@@ -140,6 +140,19 @@ export default [
         planPing:                   'readonly',
         afterSuccess:               'readonly',
         pingBody:                   'readonly',
+        // backup-file.js (Back Up / Restore Library)
+        canonicalJson:              'readonly',
+        buildEnvelope:              'readonly',
+        describeBackupProblem:      'readonly',
+        backupFilename:             'readonly',
+        BACKUP_FORMAT:              'readonly',
+        BACKUP_VERSION:             'readonly',
+        // recent-events.js (the Recent Captures window)
+        toRow:                      'readonly',
+        toRows:                     'readonly',
+        describeResult:             'readonly',
+        formatWhen:                 'readonly',
+        EMPTY_MESSAGE:              'readonly',
 
         // output-volume.js (trap #39 low-output warning)
         pickOutputDevice:           'readonly',

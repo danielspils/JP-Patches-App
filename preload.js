@@ -60,6 +60,14 @@ contextBridge.exposeInMainWorld('api', {
   // clicked; renderer opens showAudioDiagnosticsModal(). One-way push,
   // no payload needed.
   onAudioDiagnosticsOpen: (cb) => ipcRenderer.on('audio-diagnostics-open', () => cb()),
+  // Backup / Restore. The renderer hands over its in-memory library so a
+  // backup taken right after an edit includes that edit, even if the
+  // debounced save hasn't landed yet.
+  libraryBackupSave:    (library) => ipcRenderer.invoke('library-backup-save', library),
+  libraryBackupRestore: ()        => ipcRenderer.invoke('library-backup-restore'),
+  onLibraryBackup:      (cb) => ipcRenderer.on('library-backup', () => cb()),
+  onLibraryRestore:     (cb) => ipcRenderer.on('library-restore', () => cb()),
+  onRecentEventsOpen:   (cb) => ipcRenderer.on('recent-events-open', () => cb()),
   // Menu → Settings… opens the same modal the panel's gear icon opens.
   onOpenAudioSettings: (cb) => ipcRenderer.on('open-audio-settings', () => cb()),
   // Open an external URL via the OS default browser. Main-side handler

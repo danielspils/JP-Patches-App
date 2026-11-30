@@ -7885,6 +7885,178 @@ function showSaveSequenceModal({ tapeData, sourcePath, sequenceMeta, onConfirm }
 //                     then hands the temp WAV path to the caller's onCaptured
 //                     handler (which routes through the existing decode flow).
 
+// ── Back Up / Restore Library ──────────────────────────────────────
+//
+// Dialogs, hashing and the filesystem all live in main.js; these two just
+// hand over the library and report back. See renderer/backup-file.js for why
+// the file carries a checksum.
+
+async function runLibraryBackup() {
+  if (typeof window.api.libraryBackupSave !== 'function') return;
+  // Fold any unsaved panel state into `library` first, so a backup taken
+  // straight after a knob twist or a rename includes it. The debounced
+  // library write may not have fired yet.
+  try { snapshotActiveStateIntoLibrary(); } catch { /* best effort */ }
+  let res;
+  try {
+    res = await window.api.libraryBackupSave(library);
+  } catch (err) {
+    showNoticeModal('Backup failed', err && err.message ? err.message : 'Unknown error.');
+    return;
+  }
+  if (!res || res.canceled) return;
+  if (!res.ok) {
+    showNoticeModal('Backup failed', res.error || 'Unknown error.');
+    return;
+  }
+  showNoticeModal(
+    'Library backed up',
+    'Your patches, sequences and settings were saved to:\n\n'
+      + `${res.path}\n\n`
+      + 'Keep a copy somewhere other than this computer — a backup beside the '
+      + 'original doesn\u2019t survive a dead disk.'
+  );
+}
+
+async function runLibraryRestore() {
+  if (typeof window.api.libraryBackupRestore !== 'function') return;
+  let res;
+  try {
+    res = await window.api.libraryBackupRestore();
+  } catch (err) {
+    showNoticeModal('Restore failed', err && err.message ? err.message : 'Unknown error.');
+    return;
+  }
+  // On success main relaunches the app, so nothing below runs.
+  if (!res || res.canceled || res.ok) return;
+  showNoticeModal('Can\u2019t restore that file', res.error || 'Unknown error.');
+}
+
+// A plain one-message modal. The app had no general-purpose "tell the user
+// something" dialog in the renderer — every existing modal is bespoke — and
+// these three flows all need one.
+function showNoticeModal(title, detail) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+
+  const h = document.createElement('h2');
+  h.className = 'modal-title';
+  h.textContent = title;
+
+  const body = document.createElement('div');
+  body.className = 'modal-body';
+  const p = document.createElement('p');
+  // textContent, not innerHTML: `detail` can carry a filesystem path the
+  // user named, and a folder called <b> is a legal folder name.
+  p.textContent = detail;
+  p.style.whiteSpace = 'pre-wrap';
+  body.appendChild(p);
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  const okBtn = document.createElement('button');
+  okBtn.className = 'modal-btn modal-btn-confirm';
+  okBtn.textContent = 'OK';
+  actions.appendChild(okBtn);
+
+  modal.appendChild(h);
+  modal.appendChild(body);
+  modal.appendChild(actions);
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  okBtn.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  okBtn.focus();
+}
+
+// ── Recent Captures ─────────────────────────────────────────────
+//
+// The last 30 captures, which is what library.captureLog holds. Rows come
+// from renderer/recent-events.js. This is the table Chris asked for, and it
+// is also the thing support always needs first when a capture fails.
+
+function showRecentCapturesModal() {
+  if (document.querySelector('.recent-captures-modal')) return;   // idempotent
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal recent-captures-modal';
+
+  const h = document.createElement('h2');
+  h.className = 'modal-title';
+  h.textContent = 'Recent Captures';
+
+  const body = document.createElement('div');
+  body.className = 'modal-body';
+
+  const rows = (typeof toRows === 'function') ? toRows(library && library.captureLog) : [];
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.textContent = (typeof EMPTY_MESSAGE === 'string') ? EMPTY_MESSAGE : 'Nothing yet.';
+    body.appendChild(p);
+  } else {
+    const table = document.createElement('table');
+    table.className = 'recent-captures-table';
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th>When</th><th>What</th><th>Result</th></tr>';
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      const td = (text, cls) => {
+        const c = document.createElement('td');
+        c.textContent = text;
+        if (cls) c.className = cls;
+        return c;
+      };
+      tr.appendChild(td(r.when));
+      tr.appendChild(td(r.kind));
+      // The device label goes in the result cell's tooltip rather than its
+      // own column — it is long, it is usually the same for every row, and
+      // it only matters when something went wrong.
+      const result = td(r.result, r.ok ? 'capture-ok' : 'capture-bad');
+      if (r.device) result.title = r.device;
+      tr.appendChild(result);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    body.appendChild(table);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  const okBtn = document.createElement('button');
+  okBtn.className = 'modal-btn modal-btn-confirm';
+  okBtn.textContent = 'Done';
+  actions.appendChild(okBtn);
+
+  modal.appendChild(h);
+  modal.appendChild(body);
+  modal.appendChild(actions);
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  okBtn.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  okBtn.focus();
+}
+
 function showFromJxChooserModal({ kind, onFile, onRecord }) {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
@@ -12060,6 +12232,19 @@ async function init() {
     window.api.onOpenAudioSettings(() => {
       if (typeof showAudioSettingsModal === 'function') showAudioSettingsModal();
     });
+  }
+  // File → Back Up Library…
+  if (typeof window.api.onLibraryBackup === 'function') {
+    window.api.onLibraryBackup(() => { runLibraryBackup(); });
+  }
+  // File → Restore Library… . Main does the work and relaunches the app on
+  // success, so there is nothing to do here but surface a refusal.
+  if (typeof window.api.onLibraryRestore === 'function') {
+    window.api.onLibraryRestore(() => { runLibraryRestore(); });
+  }
+  // Help → Recent Captures…
+  if (typeof window.api.onRecentEventsOpen === 'function') {
+    window.api.onRecentEventsOpen(() => { showRecentCapturesModal(); });
   }
   // v0.7.1: standalone Help → Audio Diagnostics modal removed (canary
   // check + bug-report flow folded into the Audio Settings modal). The

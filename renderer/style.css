@@ -3568,3 +3568,41 @@ body.seq-dragging-pitch * {
   font-style: inherit;
   white-space: nowrap;
 }
+
+/* ── Recent Captures table ─────────────────────────────────────────────────
+   The last 30 captures from library.captureLog. Asked for by Chris, and the
+   first thing support needs when a capture fails — before this, reading it
+   meant talking someone through finding library.json in a system folder.
+   Rows come from renderer/recent-events.js. */
+.recent-captures-modal .modal-body {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.recent-captures-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: #e8e2d3;                 /* --text-bright */
+}
+.recent-captures-table th {
+  text-align: left;
+  padding: 4px 10px 6px 0;
+  border-bottom: 1px solid #3a3a3a;   /* --border-dim */
+  color: #cfc8b8;                 /* cream secondary, as other asides */
+  font-weight: 600;
+  white-space: nowrap;
+}
+.recent-captures-table td {
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid #2a2a2a;
+  vertical-align: top;
+}
+.recent-captures-table td:first-child { white-space: nowrap; }
+/* Roland green / Roland red — the design system's good-vs-warning pair, used
+   as the documented literals rather than lightened siblings (§1: "don't
+   invent close-but-different siblings"). Both are dark for small text on this
+   background; if they read badly, the fix is to add a documented
+   status-on-dark pair to §1, not to pick a hex here. Same question applies to
+   the Verify disclosure link. */
+.recent-captures-table .capture-ok  { color: #1f6e5b; }
+.recent-captures-table .capture-bad { color: #b94a2e; }
