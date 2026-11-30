@@ -7909,12 +7909,11 @@ async function runLibraryBackup() {
     showNoticeModal('Backup failed', res.error || 'Unknown error.');
     return;
   }
+  // Daniel's wording, 29 Nov 2026.
   showNoticeModal(
     'Library backed up',
-    'Your patches, sequences and settings were saved to:\n\n'
-      + `${res.path}\n\n`
-      + 'Keep a copy somewhere other than this computer — a backup beside the '
-      + 'original doesn\u2019t survive a dead disk.'
+    'Your whole library — every patch, sequence, setting, package — was saved to:\n\n'
+      + `${res.path}`
   );
 }
 
