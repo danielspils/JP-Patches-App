@@ -68,6 +68,8 @@ contextBridge.exposeInMainWorld('api', {
   onLibraryBackup:      (cb) => ipcRenderer.on('library-backup', () => cb()),
   onLibraryRestore:     (cb) => ipcRenderer.on('library-restore', () => cb()),
   onRecentEventsOpen:   (cb) => ipcRenderer.on('recent-events-open', () => cb()),
+  // Fired once on the launch that follows a restore — see main.js's sentinel.
+  onLibraryRestored:    (cb) => ipcRenderer.on('library-restored', () => cb()),
   // Menu → Settings… opens the same modal the panel's gear icon opens.
   onOpenAudioSettings: (cb) => ipcRenderer.on('open-audio-settings', () => cb()),
   // Open an external URL via the OS default browser. Main-side handler

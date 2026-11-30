@@ -12243,9 +12243,22 @@ async function init() {
   if (typeof window.api.onLibraryRestore === 'function') {
     window.api.onLibraryRestore(() => { runLibraryRestore(); });
   }
-  // Help → Recent Captures…
+  // Help → Recent Tape Memory Captures…
   if (typeof window.api.onRecentEventsOpen === 'function') {
     window.api.onRecentEventsOpen(() => { showRecentCapturesModal(); });
+  }
+  // The launch that follows a restore. Confirming it here rather than before
+  // the relaunch is the only way the user sees it — the session that did the
+  // restore quits immediately after.
+  if (typeof window.api.onLibraryRestored === 'function') {
+    window.api.onLibraryRestored(() => {
+      showNoticeModal(
+        'Library restored',
+        'Your backup is now loaded. Every patch, sequence, setting and package '
+          + 'is as it was when that backup was made.\n\n'
+          + 'The library you had before was saved alongside it, so this can be undone.'
+      );
+    });
   }
   // v0.7.1: standalone Help → Audio Diagnostics modal removed (canary
   // check + bug-report flow folded into the Audio Settings modal). The

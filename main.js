@@ -410,6 +410,10 @@ function createWindow() {
   // the panel SVG would render at 100% inside a 75%-sized window.
   win.webContents.once('did-finish-load', () => {
     if (zoom !== 1.0) win.webContents.setZoomFactor(zoom);
+    // Restore relaunches the app, so its confirmation can't be shown by the
+    // session that did the work - that one is already gone. The sentinel is
+    // how the news crosses the relaunch.
+    if (consumeRestoreSentinel()) win.webContents.send('library-restored');
   });
   win.loadFile('renderer/index.html');
 }
@@ -831,6 +835,34 @@ ipcMain.handle('save-library', (_e, data) => {
 // next to the original does not survive the disk dying, which is the whole
 // point of the request.
 
+// One-shot note left for the next launch after a restore. Read-and-delete, so
+// a confirmation is shown exactly once however the app is next started, and a
+// crash between write and read costs at most one stale message.
+function restoreSentinelPath() {
+  return path.join(app.getPath('userData'), 'restore-pending.json');
+}
+
+function writeRestoreSentinel(sourcePath) {
+  try {
+    fs.writeFileSync(restoreSentinelPath(), JSON.stringify({
+      restoredFrom: sourcePath || null,
+      at: new Date().toISOString(),
+    }), 'utf8');
+  } catch { /* the restore itself already succeeded; don't fail it over this */ }
+}
+
+// Returns true once, after a restore. Deletes the note as it reads it.
+function consumeRestoreSentinel() {
+  const p = restoreSentinelPath();
+  try {
+    if (!fs.existsSync(p)) return false;
+    fs.unlinkSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // A real SHA-256 over the canonical form. Node has crypto; the renderer does
 // not (contextIsolation), which is the other reason hashing lives in main.
 function backupChecksum(library) {
@@ -921,6 +953,13 @@ ipcMain.handle('library-backup-restore', async (e) => {
       fs.copyFileSync(libPath, `${libPath}.bak-pre-restore-${stamp}`);
     }
     fs.writeFileSync(libPath, JSON.stringify(parsed.library, null, 2), 'utf8');
+
+    // Leave a note for the session that comes back, so it can confirm what
+    // happened. A file rather than a relaunch argv flag: argv survives
+    // relaunch unevenly across platforms and packaging, and a file is
+    // trivially verifiable. Written last, so a failure above never claims a
+    // restore that did not happen.
+    writeRestoreSentinel(dlg.filePaths[0]);
 
     // Relaunch so the restored file loads through the normal startup path.
     app.relaunch();
