@@ -8007,7 +8007,9 @@ function showRecentCapturesModal() {
     const table = document.createElement('table');
     table.className = 'recent-captures-table';
     const thead = document.createElement('thead');
-    thead.innerHTML = '<tr><th>When</th><th>What</th><th>Result</th></tr>';
+    // Uppercase, matching the panel's other section labels (OUTPUT DEVICE,
+    // WHAT THE JX-3P SENDS). Daniel's wording, 29 Nov 2026.
+    thead.innerHTML = '<tr><th>DATE</th><th>TYPE</th><th>RESULT</th></tr>';
     table.appendChild(thead);
     const tbody = document.createElement('tbody');
     for (const r of rows) {

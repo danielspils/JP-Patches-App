@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { toRow, toRows, describeResult, formatWhen, EMPTY_MESSAGE } =
+const { toRow, toRows, describeResult, isGoodCapture, formatWhen, EMPTY_MESSAGE } =
   require('../renderer/recent-events.js');
 
 test('toRows — newest first', () => {
@@ -80,10 +80,47 @@ test('describeResult — a sequence capture reports pages', () => {
   assert.equal(describeResult({ decode: 'success', populatedPages: 8 }), 'Decoded 8 pages');
 });
 
-test('describeResult — zero is reported, not treated as missing', () => {
-  // 0 patches is the all-default decode that trap #31 warns about: the most
-  // important row in the table, and the easiest to lose to a falsy check.
-  assert.equal(describeResult({ decode: 'success', populatedPatches: 0 }), 'Decoded 0 patches');
+test('describeResult — zero does not read like a result', () => {
+  // 0 patches is the all-default decode of trap #31: decode says success and
+  // nothing arrived. "Decoded 0 patches" reads like an outcome; it wasn't one.
+  assert.equal(describeResult({ decode: 'success', populatedPatches: 0 }),
+    'Decoded, but no patches');
+  assert.equal(describeResult({ decode: 'success', populatedPages: 0 }),
+    'Decoded, but no pages');
+});
+
+test('describeResult — singular counts are not pluralised', () => {
+  assert.equal(describeResult({ decode: 'success', populatedPages: 1 }), 'Decoded 1 page');
+  assert.equal(describeResult({ decode: 'success', populatedPatches: 1 }), 'Decoded 1 patch');
+});
+
+// --- isGoodCapture: the green/red decision ---------------------------------
+
+test('isGoodCapture — an empty decode is NOT good, however success it claims', () => {
+  assert.equal(isGoodCapture({ decode: 'success', populatedPatches: 0 }), false);
+  assert.equal(isGoodCapture({ decode: 'success', populatedPages: 0 }), false);
+});
+
+test('isGoodCapture — a populated decode is good', () => {
+  assert.equal(isGoodCapture({ decode: 'success', populatedPatches: 32 }), true);
+  assert.equal(isGoodCapture({ decode: 'success', populatedPages: 8 }), true);
+});
+
+test('isGoodCapture — a failed decode is never good', () => {
+  assert.equal(isGoodCapture({ decode: 'checksum failure', populatedPatches: 32 }), false);
+  assert.equal(isGoodCapture({}), false);
+  assert.equal(isGoodCapture(null), false);
+});
+
+test('isGoodCapture — an old entry with no count is taken at its word', () => {
+  // Entries predating the count field shouldn't be painted as failures.
+  assert.equal(isGoodCapture({ decode: 'success' }), true);
+});
+
+test('toRow — an empty decode is flagged, not shown as a win', () => {
+  const row = toRow({ decode: 'success', populatedPatches: 0, kind: 'tone' });
+  assert.equal(row.ok, false);
+  assert.match(row.result, /no patches/);
 });
 
 test('formatWhen — a bad timestamp falls back to the raw string', () => {

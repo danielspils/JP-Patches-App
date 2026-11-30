@@ -26,10 +26,22 @@
     return {
       when:    formatWhen(e.timestamp),
       kind:    e.kind === 'sequence' ? 'Sequence' : 'Tones',
-      ok:      e.decode === 'success',
+      ok:      isGoodCapture(e),
       result:  describeResult(e),
       device:  typeof e.deviceLabel === 'string' ? e.deviceLabel : '',
     };
+  }
+
+  // `decode: 'success'` is NOT enough to call a capture good. A decode can
+  // report success and still land nothing — 32 default patches, zero
+  // populated — which is the silent empty decode of trap #31. A row like that
+  // must not read as a win; it is the row someone is hunting for.
+  function isGoodCapture(entry) {
+    const e = entry || {};
+    if (e.decode !== 'success') return false;
+    if (typeof e.populatedPatches === 'number') return e.populatedPatches > 0;
+    if (typeof e.populatedPages === 'number')   return e.populatedPages > 0;
+    return true;    // older entries carry no count; don't invent a failure
   }
 
   // Newest first — the run you just did is the one you came to look at.
@@ -42,13 +54,18 @@
   function describeResult(entry) {
     const e = entry || {};
     if (e.decode === 'success') {
-      // The count is the thing that actually proves a good capture — a decode
-      // can report success and still land 32 default patches (trap #31).
+      // The count is what actually proves a good capture — see isGoodCapture.
+      // Zero gets its own wording: "Decoded 0 patches" reads like a result,
+      // and this was not one.
       if (typeof e.populatedPatches === 'number') {
-        return `Decoded ${e.populatedPatches} patches`;
+        return e.populatedPatches === 0
+          ? 'Decoded, but no patches'
+          : `Decoded ${plural(e.populatedPatches, 'patch', 'patches')}`;
       }
       if (typeof e.populatedPages === 'number') {
-        return `Decoded ${e.populatedPages} pages`;
+        return e.populatedPages === 0
+          ? 'Decoded, but no pages'
+          : `Decoded ${plural(e.populatedPages, 'page', 'pages')}`;
       }
       return 'Decoded';
     }
@@ -56,6 +73,10 @@
       return e.decode;
     }
     return 'Didn’t decode';
+  }
+
+  function plural(n, one, many) {
+    return `${n} ${n === 1 ? one : many}`;
   }
 
   // Local time, short, no seconds. Falls back to the raw string rather than
@@ -75,7 +96,7 @@
   const EMPTY_MESSAGE = 'No captures recorded yet. '
     + 'Captures from the JX-3P show up here once you’ve made one.';
 
-  const exported = { toRow, toRows, describeResult, formatWhen, EMPTY_MESSAGE };
+  const exported = { toRow, toRows, describeResult, isGoodCapture, formatWhen, EMPTY_MESSAGE };
   if (typeof window !== 'undefined') Object.assign(window, exported);
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
 })();
