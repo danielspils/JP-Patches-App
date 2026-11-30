@@ -7912,7 +7912,7 @@ async function runLibraryBackup() {
   // Daniel's wording, 29 Nov 2026.
   showNoticeModal(
     'Library backed up',
-    'Your whole library — every patch, sequence, setting, package — was saved to:\n\n'
+    'Every patch, sequence, setting, package was saved to:\n\n'
       + `${res.path}`
   );
 }
