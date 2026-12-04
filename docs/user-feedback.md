@@ -368,6 +368,82 @@ though the cap was already there.
    sequence, and success or the error message. His own words: ultra-low
    priority, but the data is already there.
 
+---
+
+## 2026-12-04 — Chris, after a clean install and a full test
+
+He uninstalled the app AND AppData, reinstalled v0.9.0 from the downloaded
+installer, and chose "anyone who uses this computer" so it landed in Program
+Files. This is the first end-to-end test of the venv fix from scratch on the
+machine it was written for.
+
+**The venv fix is confirmed clean.** No venv at install time; created on the
+first JX-3P load, as designed; **no Administrator step needed.** His original
+bug is closed.
+
+**The format finding is CLOSED.** With the cable's default Windows settings
+restored — including the mismatched bit depths and rates — it works. "I cannot
+see any difference from when it failed for me before, but it's definitely
+working now. So we can park that issue." Getting back to those defaults cost
+him over an hour. His defaults, for the record:
+
+| | Input (Headset, KT USB Audio) | Output (Speakers, KT USB Audio) |
+|---|---|---|
+| Format | 1 ch, 16-bit, 48000 Hz | 32-bit, 48000 Hz |
+| Options | Audio Enhancement: Voice clarity; Voice Focus: Automatic | Spatial sound: off |
+| Choices offered | **this is the only one available** | many |
+
+Two things worth keeping from that table. His input format is not a choice —
+Windows offers exactly one. And the input has **Voice clarity + Voice Focus
+ON by default**, which is the class of processing that destroys FSK; it works
+anyway, which is a mild surprise given trap #26.
+
+**One new data point, probably noise.** With Voice Clarity turned OFF he got a
+single decode failure; re-running the Save unchanged worked. His own read:
+"Maybe I was just unlucky the first time around. And a reminder to always
+Verify after saving!" One failure, not reproducible, nothing to act on.
+
+**The quiet-signal fix works.** "The message appears when you start a Save but
+disappears after the 'init' phase is completed." That is exactly the `fskSeen`
+latch doing its job. And the number behind it: **his input peaks at 7–11%**
+with the cable at 100% volume — i.e. 0.07–0.11, permanently under the 0.15
+quiet threshold. That is trap #32 measured on a third machine, and it is why
+the old warning fired on every successful Windows capture.
+
+### Two things to act on
+
+**1. The Memory Protect message appears far too late. REAL, and his best catch.**
+
+> "I saw the new 'memory protect on' message. It came up at the end of the Load
+> process IIRC. But the synth's LEDs all light up as soon as you press the
+> Tone/Sequence Load button, so there is no need to hit Play in the app. Maybe
+> changing when the onscreen message is shown would save the user from having
+> to wait while the app runs through the whole playback sequence?"
+
+He is right, and this is a design miss in what shipped. The JX refuses at the
+button press, before any audio. The user can see all 16 LEDs light the moment
+they press Load — and then sits through ~35 seconds of playback before the app
+mentions it. The message is correct and useless where it sits.
+
+Fix: say it in the step-2 instructions, where the user is looking while they
+arm the synth, not only on the done state. The done-state line can stay as a
+backstop.
+
+**2. The app's home screen still advertises the last blog post.**
+
+> "My only observation is that your last blog post is shown on the app home
+> screen when the app first opens. Perhaps a new post (e.g. v0.9 released)
+> might be less contentious?"
+
+The Notes notice (v0.8.9) shows the most recent post until dismissed. The most
+recent post is "For fuck's sake!". He is being polite about a new user's first
+impression of the app being that headline. The fix is not code — it is writing
+a v0.9.0 post, which displaces it.
+
+**His closing line**, worth keeping where it will be found again: "for a hobby
+project you have turned in a polished piece of work. It's a niche usage area,
+but I would be completely lost without it."
+
 ## 2026-06-14 — unnamed user
 
 A WAV would not decode. Cause: a metronome click had been accidentally mixed
