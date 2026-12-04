@@ -3,7 +3,7 @@ title: "With a little help from my (PC) friends"
 date: 2026-12-04
 ---
 
-Although I snatched up a PC laptop off Facebook Marketplace a while back to help test JP Patches for Windows, I still spend my days on a Mac. So I was thrilled when Chris (a PC user) recently popped up in my inbox with all sorts of helpful Windows-specific feedback and bug reports. I can't thank him enough.
+Although I snatched a PC laptop off Facebook Marketplace a while back to help test JP Patches for Windows, I still spend my days on a Mac. So I was thrilled when Chris (a PC user) recently popped up in my inbox with all sorts of helpful Windows-specific feedback and bug reports. I can't thank him enough.
 
 JP Patches 0.9.0 released last week, addressing many of Chris's requests.
 
