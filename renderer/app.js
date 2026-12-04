@@ -6899,7 +6899,7 @@ function showSendToJxModal(exportData, sourceLabel) {
     // Tone keys are 14/15/16, sequence keys 11/12/13 — the tone and sequence
     // strings differ in those numbers ONLY, so change both together. (The JX
     // remaps its numeric keys by sub-mode; see buildJxKeyDiagram.)
-    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>' + verifyDisclosure('patches', 15, 16),
+    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off. If all 16 buttons light up at once when you press Load, it’s still on — don’t bother hitting Play.</em>' + verifyDisclosure('patches', 15, 16),
     segments:  [
       { kind: 'init',    label: 'Init',    pilot: true  },
       { kind: 'bank-c',  label: 'Bank C',  pilot: false },
@@ -6918,7 +6918,7 @@ function showSendSequenceToJxModal(exportData, sourceLabel) {
     saveApi:   'seqTapeLoad',
     // Sequence keys: Verify is 12, Load is 13. See the note on the tone
     // string above — these two differ in the key numbers only.
-    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off on the JX-3P.</em>' + verifyDisclosure('sequences', 12, 13),
+    jxStep2:   'On the JX-3P click <span class="btn-hint">Tape Memory</span> → <span class="btn-hint">Load</span>, then hit Play below.<br><em>Make sure Memory Protect is off. If all 16 buttons light up at once when you press Load, it’s still on — don’t bother hitting Play.</em>' + verifyDisclosure('sequences', 12, 13),
     segments:  [
       { kind: 'init',     label: 'Init',     pilot: true  },
       { kind: 'sequence', label: 'Sequence', pilot: false },
@@ -7601,22 +7601,22 @@ function showSendToJxFlow(opts) {
         const prefixEl = sendLabelEl.querySelector('.record-jx-package-label-prefix');
         if (prefixEl) prefixEl.textContent = '✓ complete:';
       }
-      // The Memory Protect check-in (Daniel, 2026-09-24; future-features.md).
-      // Tape has no return channel, so a protect-ON load LOOKS successful to
-      // the APP while the JX saves nothing — this line sits at the one moment
-      // the user would hit that confusion. Static copy, own <em>.
+      // The Memory Protect line MOVED to the step-2 instructions on 4 Dec
+      // 2026, and is deliberately not repeated here.
       //
-      // The first sentence is new (2026-11-28). The JX is not silent to the
-      // USER: pressing Load with Memory Protect on lights ALL 16 numeric LEDs
-      // at once and drops straight back to patch 1, before any audio. Chris
-      // (docs/user-feedback.md) reported it and Daniel reproduced it the same
-      // day. Naming the thing they just watched happen beats a general
-      // reminder — and it is visually distinct from the 11–16 SEQUENTIAL
-      // flash, which means a data error, not protect (trap #35).
-      // Daniel's wording, 2026-11-28 — same for tones and sequences, so it is
-      // deliberately NOT branched on `kind`.
-      const doneHint = 'All 16 buttons lighting at once = Memory Protect is on. Turn memory protect ‘off’ on the back of your JX-3P and try again.';
-      statusText.innerHTML = `✓ Complete. Check your JX for confirmation.<br><em>${doneHint}</em>`;
+      // It shipped in 0.9.0 on this done state, which is the wrong end of the
+      // flow. The JX lights all 16 LEDs the instant Load is pressed, before
+      // any audio — so the user has already seen the answer, and then waits
+      // out ~35 s of playback before the app mentions it. Chris, who found the
+      // LED signal in the first place, caught it (docs/user-feedback.md):
+      // "there is no need to hit Play in the app … changing when the onscreen
+      // message is shown would save the user from having to wait."
+      //
+      // Not repeated here as a backstop either. It would then appear after
+      // EVERY send, including the thousands that are fine — which is the
+      // always-on warning that trap #41 is about. Said once, where it can be
+      // acted on, beats said twice.
+      statusText.innerHTML = '✓ Complete. Check your JX for confirmation.';
       // "▶ Play" becomes "Done" — the only remaining action closes the modal.
       primaryBtn.textContent = 'Done';
       primaryBtn.disabled = false;
