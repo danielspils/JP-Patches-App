@@ -13,8 +13,8 @@ JP Patches 0.9.0 released last week, addressing many of Chris's requests.
 * "Signal is quiet" stopped crying wolf
 * Warns when your output volume is too low to send
 
-In addition, Electron must be upgraded from v35 to v45 before January 2027. Electron is the platform that allows me to develop JP Patches with a single codebase for both Mac and PC. Outside of a few small issues (thanks Chris!) the program is mostly platform agnostic. What I see on my Mac is what you see on your PC.
+In addition, Electron must be upgraded from v35 to v45. Electron is the platform that allows me to develop JP Patches with a single codebase for both Mac and PC. Outside of a few small issues (thanks Chris!) the program is mostly platform agnostic. What I see on my Mac is what you see on your PC.
 
-If you find bugs or have questions, drop me a line. In the meantime, I'd be into posting videos on this blog of other users making use of JP Patches. It's a small but mighty community.
+If you find bugs or have questions, [drop me a line](/feedback/). In the meantime, I'd be into posting videos on this blog of other users making use of JP Patches. It's a small but mighty community.
 
 — Daniel in Seattle
