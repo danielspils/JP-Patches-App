@@ -8,8 +8,6 @@ permalink: /notes/
 
 <p class="notes-subhead">Thoughts on JP Patches, JX-3P, PG-200, synth cetera&hellip;</p>
 
-{% include subscribe-form.html %}
-
 <div class="notes-list">
 {% if site.posts.size > 0 %}
 {% for post in site.posts %}
@@ -25,3 +23,5 @@ permalink: /notes/
   <p class="notes-empty">No notes yet — check back soon.</p>
 {% endif %}
 </div>
+
+{% include subscribe-form.html %}
