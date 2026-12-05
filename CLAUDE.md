@@ -1,6 +1,6 @@
 # JP Patches — Claude Code project memory
 
-Free, open-source **macOS Electron app** for the Roland **JX-3P** synth. Author: Daniel Spils (`danielspils`) — first-time programmer, vibe-coded with Claude Code. **macOS 12+, Apple Silicon (arm64) only.**
+Free, open-source **macOS Electron app** for the Roland **JX-3P** synth. Author: Daniel Spils (`danielspils`) — first-time programmer, vibe-coded with Claude Code. **macOS 13+, Apple Silicon (arm64) only.**
 
 This file is the cold-start **map + trap list** — where things live and what bites. It links the deep docs rather than duplicating them; anything that grew past a few lines has been moved to a linked doc. Project *history* lives in git + GitHub Releases + the Notes blog, not here.
 
@@ -24,7 +24,7 @@ Current version: **0.9.1** (December 4, 2026). Both Mac (signed/notarized DMG, e
 - **Phase 3 (MIDI)** ⏳ blocked on the Series Circuits JX-3P MIDI kit install. CC map + architecture drafted in the spec doc.
 - **Phase 4 (distribution)** 🚧 signed/notarized DMGs + site live. Open: README screenshots refresh, Mac App Store, adaptive window sizing, Windows port (needs a Windows-using JX-3P tester).
 - **User Lending Library** ✅ v0.8.0 — in-app borrow/lend backed by the `relay/` Cloudflare Worker at lend.jx-3p.com; submissions auto-publish (~3 min), hearts + borrow counts, 5/day rate limit.
-- **Windows port** 🚧 **merged to `main`** — full JX↔JP round-trip (tones + sequences) confirmed on real hardware at DEFAULT gain (July 2026): execFile jx3p (trap #31), frequency-aware quiet-input capture (trap #36), and app-audio routing (trap #33 / Task #21). Runs from source (`npm start`) against `C:\Users\<user>\JP-Patches`. **Requires Windows 10 (64-bit)+** — Win7/8/8.1 are a hard Electron floor (Electron dropped them in v23; we ship 35), and launch there aborts with a misleading *"is not a valid Win32 application"*. Remaining open port items: in-app auto-update, ~30 s first-Send hang (venv pre-warm), screen-size auto-zoom, Record progress-timeline re-sync (`docs/future-features.md`). Don't downgrade Electron to chase Win7.
+- **Windows port** 🚧 **merged to `main`** — full JX↔JP round-trip (tones + sequences) confirmed on real hardware at DEFAULT gain (July 2026): execFile jx3p (trap #31), frequency-aware quiet-input capture (trap #36), and app-audio routing (trap #33 / Task #21). Runs from source (`npm start`) against `C:\Users\<user>\JP-Patches`. **Requires Windows 10 (64-bit)+** — Win7/8/8.1 are a hard Electron floor (Electron dropped them in v23; we ship 45), and launch there aborts with a misleading *"is not a valid Win32 application"*. Remaining open port items: in-app auto-update, ~30 s first-Send hang (venv pre-warm), screen-size auto-zoom, Record progress-timeline re-sync (`docs/future-features.md`). Don't downgrade Electron to chase Win7.
 
 ## How to run / build
 
@@ -32,6 +32,7 @@ Current version: **0.9.1** (December 4, 2026). Both Mac (signed/notarized DMG, e
 npm install            # first time only
 npm start              # opens the Electron window
 npm run setup-vendor   # populate vendor/ from ~/JP-Patches (or $JX3P_SRC)
+npm run check-electron # installed binary == package.json pin (dist/dist:unsigned/dist:win run it first)
 npm run dist:unsigned  # build DMG without signing
 npm run dist           # signed+notarized DMG (what release.sh runs)
 npm test               # 499 unit tests across 20 pure-logic suites
@@ -46,7 +47,7 @@ Window is **1140×710**, non-resizable (Daniel's logical screen is 1147×719 —
 ├── main.js              Electron main — 24 ipcMain.handle channels, app menu, zoom persistence,
 │                        the jPpS WAV-chunk embed/read, the system_profiler sample-rate probe
 ├── preload.js           contextBridge → window.api.* (incl. webUtils.getPathForFile)
-├── package.json         electron@^35 + electron-builder@^25 (dev only); build.win = NSIS x64 on the windows-port branch
+├── package.json         electron@45.6.1 (exact, no caret) + electron-builder@^26 (dev only); build.win = NSIS x64 on the windows-port branch
 ├── docs/                GitHub Pages source for jx-3p.com (custom no-theme Jekyll) — see docs/site-architecture.md
 │   ├── _layouts/        default.html (page skeleton + nav), post.html (Notes posts)
 │   ├── _posts/          the Notes blog
@@ -237,6 +238,34 @@ Two JX-3P units: **upstairs** (MacBook, most testing) and **downstairs** (Mac mi
     installed app's TeamIdentifier before believing an auto-update bug**, and
     reinstall the signed DMG from the GitHub release after any local-build
     test.
+
+43. **Electron 42+ does not download its binary on `npm install`, and the
+    installed binary can silently differ from the pin.** `npm install` (and
+    `npm ci`) now succeed with NO `node_modules/electron/dist/` at all; the
+    binary is fetched on first use or by `node node_modules/electron/install.js`.
+    The real hazard is the other direction: `dist/` is NOT replaced when the
+    pin changes, so `node_modules` once held 45.3.0 while package.json said
+    `^35` and a build nearly shipped the wrong runtime. `scripts/check-electron.mjs`
+    (`npm run check-electron`, run first by `dist`, `dist:unsigned` and
+    `dist:win`, and by build-windows.yml after `npm ci`) compares
+    `dist/version` to the pin in package.json and FAILS if `dist/` is absent,
+    the versions differ, or the pin is not an exact version. **Fresh checkout
+    or after any Electron bump:** `npm install && node node_modules/electron/install.js`.
+    Pin Electron EXACT — a runtime major must not float.
+
+    **macOS 13 is the floor (Electron 44+ does not run on macOS 12), and it
+    is enforced in TWO places that use DIFFERENT numbers.** `build.mac.minimumSystemVersion:
+    "13.0"` in package.json writes `LSMinimumSystemVersion` (guards a fresh
+    install). The AUTO-UPDATE is guarded separately: electron-updater skips an
+    update when `latest-mac.yml` has a top-level `minimumSystemVersion` greater
+    than `os.release()`, and on macOS `os.release()` is the **Darwin** version —
+    so the feed line is `minimumSystemVersion: 22.0.0` (macOS 13), NOT `13.0`.
+    electron-builder does not write that field, so `scripts/release.sh` appends
+    it after the build and asserts it appears exactly once before anything is
+    published. Not added to the Windows `latest.yml`. **Not verified end to
+    end:** nobody has watched a macOS 12 machine refuse the update (no such
+    machine); the check is against electron-updater's `checkIfUpdateSupported`
+    source, not behaviour.
 
 ### Lending / site / release
 8. **Loop suppression matters in Phase 3 (MIDI)** — inbound CC must not trigger outbound CC. Spec §3.5.1.

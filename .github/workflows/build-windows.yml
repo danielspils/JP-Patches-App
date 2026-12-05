@@ -60,6 +60,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Fetch the Electron binary and check it matches package.json
+        # Electron 42+ no longer downloads its binary in a postinstall script,
+        # so `npm ci` leaves node_modules/electron/dist empty. Fetch it, then
+        # fail loudly if what is on disk is not what package.json pins.
+        run: |
+          if (-not (Test-Path node_modules/electron/dist/version)) { node node_modules/electron/install.js }
+          npm run check-electron
+        shell: pwsh
+
       - name: Populate vendor/ (uv.exe + jx3p fork)
         env:
           # Point setup-vendor at the fork we just checked out instead of the
