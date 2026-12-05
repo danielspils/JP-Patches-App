@@ -8,7 +8,7 @@ Although I snatched a PC laptop off Facebook Marketplace a while back to help te
 JP Patches 0.9.0 released last week, addressing many of Chris's requests.
 
 * Windows: no Administrator needed on first use
-* Verify explained in the Send window
+* A "Wanna test first?" link has been added to the Send window — check a dump before it overwrites your JX-3P patches
 * Memory Protect: a better description of the light pattern to look for
 * "Signal is quiet" now works properly
 * JP warns you when your output volume is too low to send a data dump
