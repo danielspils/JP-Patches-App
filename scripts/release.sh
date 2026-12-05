@@ -264,12 +264,18 @@ echo "✓ tagged + pushed"
 
 # ─── GitHub release ───────────────────────────────────────────────
 
-echo "── Creating GitHub release ──"
+# Created as a DRAFT on purpose. A published release is visible to every
+# updater the instant it exists, but the assets take minutes to upload and
+# latest-mac.yml goes LAST — so a published-first release leaves a window
+# where the app sees a new version and 404s on the feed, showing the user a
+# raw stack trace. The site's /releases/latest/download button 404s in the
+# same window. Draft now, publish at the end, once everything is up.
+echo "── Creating GitHub release (draft) ──"
 gh release create "v$VERSION" \
   --title "$RELEASE_TITLE" \
   --notes-file "$NOTES_FILE" \
-  --latest
-echo "✓ release created"
+  --draft
+echo "✓ draft release created"
 
 echo "── Uploading DMG + blockmap ──"
 gh release upload "v$VERSION" "$DMG_FILE" "$BLOCKMAP_FILE"
@@ -293,6 +299,11 @@ else
 fi
 
 # ─── Done ─────────────────────────────────────────────────────────
+
+# Everything is uploaded — now make it visible, in one step.
+echo "── Publishing the release ──"
+gh release edit "v$VERSION" --draft=false --latest
+echo "✓ published"
 
 RELEASE_URL="$(gh release view "v$VERSION" --json url -q .url)"
 

@@ -43,6 +43,12 @@ const SITE_URL     = 'https://jx-3p.com/';
 function showAboutDialog() {
   dialog.showMessageBox({
     type: 'none',
+    // Windows paints the dialog's own title bar from this. Without it the
+    // bar reads 'jp-patches' — the raw app.setName value, which exists to
+    // build the userData path and must NOT be changed to fix cosmetics
+    // (renaming it orphans every existing library.json). macOS never shows
+    // this, so the bug is only visible on Windows.
+    title: 'JP Patches',
     icon: nativeImage.createFromPath(path.join(__dirname, 'renderer', 'assets', 'jp-logo.png')),
     message: 'JP Patches',
     detail: `Version ${app.getVersion()}\n\n`
@@ -199,11 +205,18 @@ function autoZoomForScreen() {
 // screen — so a small-screen user lands at 75% on first launch without
 // touching the menu, but anyone who has set a zoom keeps it. Clamped [0.5,2.0].
 function readZoomPref() {
+  const auto = autoZoomForScreen();
   const lib = readJsonOrNull(getLibraryPath());
   if (lib && typeof lib.zoomFactor === 'number' && lib.zoomFactor >= 0.5 && lib.zoomFactor <= 2.0) {
-    return lib.zoomFactor;
+    // An explicit choice wins, but never past what the screen can show.
+    // autoZoomForScreen only ran when NOTHING was saved, so a zoomFactor of
+    // 1.0 saved on a roomy display kept winning on a short one and clipped
+    // the bottom Save/Load row (seen on the Vivobook, 5 Dec 2026). The same
+    // thing happens when a library backup is restored onto another machine.
+    // Cap it rather than override it: a user who picked 75% still gets 75%.
+    return Math.min(lib.zoomFactor, auto);
   }
-  return autoZoomForScreen();
+  return auto;
 }
 
 // Apply a zoom factor: scale both renderer content AND the window itself,
@@ -398,7 +411,7 @@ function createWindow() {
     resizable: false,
     fullscreenable: true,
     maximizable: false,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#1c1c1f',   // --bg-app; this is the pre-paint flash colour
     titleBarStyle: 'hiddenInset',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
