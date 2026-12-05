@@ -195,6 +195,33 @@ fi
 echo "✓ DMG built: $DMG_FILE ($(du -h "$DMG_FILE" | cut -f1))"
 echo ""
 
+# ─── Stamp the auto-update feed with the macOS floor ──────────────
+# Electron 44+ does not run on macOS 12. electron-updater skips an update
+# whose latest-mac.yml carries a top-level `minimumSystemVersion` greater than
+# os.release(), and on macOS os.release() is the DARWIN version — so the value
+# is 22.0.0 (macOS 13), not 13.0. electron-builder does not write this field.
+# (The plist's LSMinimumSystemVersion comes from build.mac.minimumSystemVersion
+# in package.json; that guards a fresh install, this guards the auto-update.)
+# Stamped here, before anything is published, so a failure aborts cleanly.
+FEED_FILE="dist/latest-mac.yml"
+if [[ ! -f "$FEED_FILE" ]]; then
+  echo "❌ $FEED_FILE not found — cannot stamp minimumSystemVersion. Aborting release."
+  git checkout -- package.json CLAUDE.md
+  exit 1
+fi
+if ! /usr/bin/grep -q '^minimumSystemVersion:' "$FEED_FILE"; then
+  [[ -z "$(tail -c1 "$FEED_FILE")" ]] || printf '\n' >> "$FEED_FILE"   # keep the new line on its own line
+  printf 'minimumSystemVersion: 22.0.0\n' >> "$FEED_FILE"
+fi
+if [[ "$(/usr/bin/grep -c '^minimumSystemVersion: 22\.0\.0$' "$FEED_FILE")" != "1" ]] \
+   || [[ "$(/usr/bin/grep -c '^minimumSystemVersion:' "$FEED_FILE")" != "1" ]]; then
+  echo "❌ $FEED_FILE must carry exactly one 'minimumSystemVersion: 22.0.0' line. Aborting release."
+  git checkout -- package.json CLAUDE.md
+  exit 1
+fi
+echo "✓ auto-update feed stamped: minimumSystemVersion 22.0.0 (macOS 13)"
+echo ""
+
 # ─── Confirmation gate ───────────────────────────────────────────
 
 RELEASE_TITLE="$(head -1 "$NOTES_FILE" | sed 's/^# //')"

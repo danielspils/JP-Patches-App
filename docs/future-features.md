@@ -119,7 +119,7 @@ When JP Patches gets a real user manual (README, in-app help, or `USER_MANUAL.md
 
 - **Integration tests for modal flows (JSDOM).** The 469 unit tests cover pure-logic modules; zero cover modal lifecycles. The 2026-05-25 silent-failure bugs (runningPeak/recordBtn ReferenceErrors, swallowed rejections) would have been caught by a thin JSDOM harness that mounts a modal, fakes IPC, simulates a click, and asserts the next state or a surfaced error. ~3–4 hr; highest-leverage missing safety net.
 
-- **AudioWorklet migration.** `ScriptProcessor` (in `setupAudioGraph`, `audio-capture.js`) is deprecated; Chromium will remove it eventually. `AudioWorklet` is the replacement (lower latency, own thread). ~half day, mostly mechanical — but it processes in 128-sample blocks, so the `captured.push(...)` accumulation changes shape. **Now higher-priority:** because ScriptProcessor runs on the main thread, main-thread load during capture (the re-enabled JX→JP record monitor) drops audio samples on a thrifty PC and corrupts random sequence pages (2026-07-05 — the monitor is re-gated OFF on Windows because of this). Moving capture to AudioWorklet makes it immune to that load and **is the fix that re-enables the Windows record monitor** (and hardens capture generally on slow machines).
+- **AudioWorklet migration.** `ScriptProcessor` (in `setupAudioGraph`, `audio-capture.js`) is deprecated; Chromium will remove it eventually. `AudioWorklet` is the replacement (lower latency, own thread). ~half day, mostly mechanical — but it processes in 128-sample blocks, so the `captured.push(...)` accumulation changes shape. **Now higher-priority:** because ScriptProcessor runs on the main thread, main-thread load during capture (the re-enabled JX→JP record monitor) drops audio samples on a thrifty PC and corrupts random sequence pages (2026-07-05 — the monitor is re-gated OFF on Windows because of this). Moving capture to AudioWorklet makes it immune to that load and **is the fix that re-enables the Windows record monitor** (and hardens capture generally on slow machines). **Electron 45 check, 5 Dec 2026:** `createScriptProcessor` still exists and works in Chrome 156 (Electron 45's Chromium) — verified synthetically and then on real hardware, Mac and Windows. So the deadline has not arrived, but it is one major closer, and this API was the single biggest risk in the 35→45 upgrade. Daniel re-reported the missing Windows monitor the same day, so the user-visible cost is still being paid.
 
 - **More `app.js` extractions.** `app.js` (~9,000+ lines) hot spots: `setupInteraction` (~280 lines of knob/switch/button wiring, untested); `renderPatchList` + family; the `showConfirmModal`/`showSaveSequenceModal`/`showSendToJxFlow` modal infrastructure (could share more builders — see the `record-flow.js` / `buildRecordTimelineSection` extraction pattern). 1–2 hr each; pick the most-edited or most-bug-prone.
 
@@ -198,5 +198,24 @@ withdrew it once he learned the log is capped at 30 entries — "There is no
 need to carve it off into a separate file." He had raised it after rescuing a
 customer's app whose log had grown past 1 GB. The cap already does what he
 wanted.
+
+- **Window too tall for short screens (Windows, pre-existing).** Seen on the
+  Vivobook 5 Dec 2026: the Tape Memory Save/Load buttons fall below the bottom
+  edge and are clipped by the taskbar. Mechanism: `#left-panel` height is
+  `calc(30px + (100vw - 370px) * 620 / 1050)`, so the panel art's height is
+  driven by the window's WIDTH. A wide-but-short screen makes the art tall
+  enough to push the hardware block off the bottom. Workaround today is
+  Ctrl+Minus (View > 75%) or narrowing the window. Real fix: clamp zoom when
+  the viewport is short, and persist it across launches. This is the
+  long-standing "window slightly too big for small screens" item from the
+  Windows port, now reproduced and explained.
+
+- **About dialog title bar reads "jp-patches" on Windows (cosmetic).** Verified
+  5 Dec 2026. The dialog's own title bar shows the raw app name. DO NOT fix by
+  changing `app.setName('jp-patches')` in main.js:29 — that string builds the
+  userData folder path, so changing it orphans every existing library.json.
+  Fix by passing an explicit `title: 'JP Patches'` to the `dialog.showMessageBox`
+  call in `showAboutDialog()`. macOS never shows this, so it can only be caught
+  on Windows.
 
 - **(Add new items here as they come up.)**

@@ -171,7 +171,7 @@
     gainNode.connect(analyserNode);
 
     // ScriptProcessor for PCM capture. Deprecated in favor of
-    // AudioWorklet but vastly simpler and still works in Electron 35.
+    // AudioWorklet but vastly simpler and still works in Electron 45.
     // ~85–93 ms latency at bufferSize=4096 (depends on the device's
     // native rate — fine for offline capture; we record, don't monitor).
     const BUFFER_SIZE = 4096;
