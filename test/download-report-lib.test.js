@@ -611,3 +611,10 @@ test('no installs section until the first one is counted', async () => {
     assert.doesNotMatch(renderBody(model({ installs })), /NEW INSTALLS/);
   }
 });
+
+test('old-version downloads get their own line, outside the totals', async () => {
+  const { renderBody } = await libP;
+  const body = renderBody(model({ old: { total: 3, mac: 1, pc: 2, macUpdate: 0 } }));
+  assert.match(body, /Old versions: 3 \(Mac 1, PC 2\) — not counted/);
+  assert.doesNotMatch(renderBody(model({ old: { total: 0, mac: 0, pc: 0, macUpdate: 0 } })), /Old versions/);
+});

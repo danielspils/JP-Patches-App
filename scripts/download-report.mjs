@@ -17,7 +17,7 @@
 
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import {
-  ASSET_RE, tallyAssets, diffSite, diffLibrary, renderBody, htmlBody, ctaBullet,
+  ASSET_RE, tallyAssets, versionKey, diffSite, diffLibrary, renderBody, htmlBody, ctaBullet,
   historyRow, mergePressHistory, shouldStandDown,
 } from './download-report-lib.mjs';
 
@@ -104,9 +104,44 @@ const prev = {
   macUpd: Number(snap?.mac_upd) || 0,
   pcNew: Number(snap?.pc_new) || 0,
 };
-const delta = first
+const rawDelta = first
   ? { macNew: 0, macUpd: 0, pcNew: 0 }
   : { macNew: now.macNew - prev.macNew, macUpd: now.macUpd - prev.macUpd, pcNew: now.pcNew - prev.pcNew };
+
+// ONLY THE CURRENT RELEASE COUNTS AS NEW (2026-12-05). Buttons and updater
+// always serve the newest version (vX.Y.Z and its -win-preview twin), so a
+// person almost never fetches an old one. Something walking the GitHub
+// releases page does: on 29 Nov ~28 downloads landed on 0.8.9 and older the
+// day 0.9.0 shipped, and on 5 Dec 7/11 saw one .exe on each of eleven old
+// releases. The relay cannot see it. So the per-version counts of the newest
+// version are kept in the snapshot (`cur`), and everything else is reported on
+// its own line as old versions, never counted, never sending an email by
+// itself. Lifetime and the history file keep the raw GitHub figures.
+const curKey = Math.max(0, ...releases.map((r) => versionKey(r.tag_name)));
+const curRows = rows.filter((r) => versionKey(r.tag) === curKey);
+const nowCur = {
+  macNew: tallyAssets(curRows, ASSET_RE.macNew),
+  macUpd: tallyAssets(curRows, ASSET_RE.macUpd),
+  pcNew: tallyAssets(curRows, ASSET_RE.pcNew),
+};
+// A snapshot from before this change has no `cur`. For that one run, credit
+// the current release with as much of the raw delta as it can hold, which is
+// exact unless old releases moved in the same window.
+const clamp0 = (n) => Math.max(0, n);
+const prevCur = snap?.cur && snap.cur.key === curKey ? snap.cur
+  : snap && !snap.cur
+    ? { macNew: clamp0(nowCur.macNew - rawDelta.macNew), macUpd: clamp0(nowCur.macUpd - rawDelta.macUpd),
+        pcNew: clamp0(nowCur.pcNew - rawDelta.pcNew) }
+    : { macNew: 0, macUpd: 0, pcNew: 0 };
+const delta = first
+  ? { macNew: 0, macUpd: 0, pcNew: 0 }
+  : { macNew: nowCur.macNew - prevCur.macNew, macUpd: nowCur.macUpd - prevCur.macUpd, pcNew: nowCur.pcNew - prevCur.pcNew };
+const old = {
+  mac: Math.max(0, rawDelta.macNew - delta.macNew),
+  macUpdate: Math.max(0, rawDelta.macUpd - delta.macUpd),
+  pc: Math.max(0, rawDelta.pcNew - delta.pcNew),
+};
+old.total = old.mac + old.pc + old.macUpdate;
 const totalNew = delta.macNew + delta.macUpd + delta.pcNew;
 
 // Site clicks. `cur` is the Worker's whole retained window; the ?since=
@@ -140,6 +175,7 @@ const installs = pingWeek && pingWeek.installs ? pingWeek.installs : null;
 
 const report = renderBody({
   installs,
+  old,
   // Raw ISO — renderBody formats it into the "SINCE 17 AUG" header itself.
   // We only email on activity, so "since the last report" is literally
   // "since the last new downloads".
@@ -197,6 +233,7 @@ if (!DRY && commit) {
     mac_new: now.macNew,
     mac_upd: now.macUpd,
     pc_new: now.pcNew,
+    cur: { key: curKey, ...nowCur },
     updated: reportDate,
     // The date an email actually went out, which is NOT `updated` — the first
     // run and a library-seeding run both write a snapshot and send nothing.
@@ -215,7 +252,7 @@ if (!DRY && commit) {
   appendFileSync(HISTORY,
     `${historyRow({
       date: reportDate.slice(0, 10),
-      delta,
+      delta: rawDelta,
       lifetime: now,
       borrow: library ? { window: library.window, lifetime: library.lifetime } : null,
     })}\n`);

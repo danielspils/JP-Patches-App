@@ -409,7 +409,7 @@ function borrowRows(counts) {
 // NEVER call the relay number "downloads". It counts presses, not
 // completions. Never sum, difference or percentage the two.
 export function renderBody(model) {
-  const { prevDate, delta, lifetime, site, library, installs = null } = model;
+  const { prevDate, delta, lifetime, site, library, installs = null, old = null } = model;
   const sections = [];
   const sinceLabel = prevDate ? ` SINCE ${formatDate(prevDate).toUpperCase()}` : '';
 
@@ -439,6 +439,13 @@ export function renderBody(model) {
     row('Mac', delta.macNew),
     row('PC', delta.pcNew),
   ]);
+
+  // Old-version movement (see the driver): shown, never counted.
+  if (old && old.total > 0) {
+    const parts = [['Mac', old.mac], ['PC', old.pc], ['Mac updates', old.macUpdate]]
+      .filter(([, n]) => n > 0).map(([l, n]) => `${l} ${n}`).join(', ');
+    sections.push([`  Old versions: ${old.total} (${parts}) — not counted, likely a crawler`]);
+  }
 
   sections.push([
     header('ALL DOWNLOADS, LIFETIME', lifetime.macNew + lifetime.pcNew),
