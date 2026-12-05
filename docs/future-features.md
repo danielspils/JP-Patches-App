@@ -218,4 +218,23 @@ wanted.
   call in `showAboutDialog()`. macOS never shows this, so it can only be caught
   on Windows.
 
+- **Publishing the win-preview tag silently breaks the Mac download button.**
+  Happened for real on 5 Dec 2026. `relay/worker.js:231` sends `/download/mac`
+  to `releases/latest/download/JP-Patches.dmg`. GitHub decides "latest" by the
+  newest non-draft, non-prerelease release — so creating `vX.Y.Z-win-preview`
+  AFTER `vX.Y.Z` makes the PREVIEW the latest, and it carries only the `.exe`.
+  The Mac button then 302s to a GitHub 404, and the relay counts the press as
+  a Mac download either way. Nothing surfaces the failure. Caught here only
+  because the buttons were checked by hand after shipping. Note `v0.9.0-win-preview`
+  was published the same way on 28 Nov with `prerelease=false`, so the Mac
+  button was probably 404ing from then until 0.9.1 shipped on 4 Dec — worth
+  checking the Mac numbers for that window in the metrics chat.
+  **Fix (preferred):** create the preview release with `--prerelease`. GitHub
+  then never treats it as latest, and the PC resolver is unaffected because
+  `latestWinExeUrl` reads the full `/releases` list and regexes `tag_name`,
+  which includes prereleases. **Fallback:** run `gh release edit vX.Y.Z --latest`
+  after publishing the preview, which is what was done by hand this time.
+  Either way, add a post-release assertion that
+  `releases/latest/download/JP-Patches.dmg` resolves to the version just shipped.
+
 - **(Add new items here as they come up.)**
