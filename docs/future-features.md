@@ -199,4 +199,23 @@ need to carve it off into a separate file." He had raised it after rescuing a
 customer's app whose log had grown past 1 GB. The cap already does what he
 wanted.
 
+- **Window too tall for short screens (Windows, pre-existing).** Seen on the
+  Vivobook 5 Dec 2026: the Tape Memory Save/Load buttons fall below the bottom
+  edge and are clipped by the taskbar. Mechanism: `#left-panel` height is
+  `calc(30px + (100vw - 370px) * 620 / 1050)`, so the panel art's height is
+  driven by the window's WIDTH. A wide-but-short screen makes the art tall
+  enough to push the hardware block off the bottom. Workaround today is
+  Ctrl+Minus (View > 75%) or narrowing the window. Real fix: clamp zoom when
+  the viewport is short, and persist it across launches. This is the
+  long-standing "window slightly too big for small screens" item from the
+  Windows port, now reproduced and explained.
+
+- **About dialog title bar reads "jp-patches" on Windows (cosmetic).** Verified
+  5 Dec 2026. The dialog's own title bar shows the raw app name. DO NOT fix by
+  changing `app.setName('jp-patches')` in main.js:29 — that string builds the
+  userData folder path, so changing it orphans every existing library.json.
+  Fix by passing an explicit `title: 'JP Patches'` to the `dialog.showMessageBox`
+  call in `showAboutDialog()`. macOS never shows this, so it can only be caught
+  on Windows.
+
 - **(Add new items here as they come up.)**
