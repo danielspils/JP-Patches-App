@@ -444,6 +444,42 @@ a v0.9.0 post, which displaces it.
 project you have turned in a polished piece of work. It's a niche usage area,
 but I would be completely lost without it."
 
+## 2026-12-06 — Chris, after v0.9.2
+
+"v0.9.2 installed and running beautifully. I checked out all the new features
+and everything is working perfectly."
+
+**Two paths that had never been exercised are now confirmed by a user, not by
+us.** Both were on the untested list when 0.9.1 shipped.
+
+**1. The backup checksum refusal works.** He edited a backup file in a text
+editor and tried to restore it. The app rejected it with an explanatory
+message. That is `describeBackupProblem` doing exactly what it was written for
+— and it was chosen over field-by-field validation on his own advice back in
+November. The one path nobody could test without deliberately corrupting a
+file has now been tested by the person who suggested the design.
+
+**2. Recent Tape Memory Captures reports failures.** His Friday Save error
+shows in the log as `all-null`, in red, alongside the successful decodes. His
+words: "that turned out to be useful — it shows up in the 'Recent captures'
+log, so I can confirm that errors are reported." Screenshot attached to the
+chat of 6 Dec: four Sequence rows and three Tones rows from 4 Dec, with the
+15:37 failure in red between two successes.
+
+**What he uses backup/restore for.** "The backup/restore in particular is
+going to make my 'triple backup copy' strategy a lot easier." Worth
+remembering when that feature is next touched — there is at least one user
+keeping three copies, so anything that changes the file format or the restore
+path costs him real work.
+
+He also thanked Daniel for the mention in the blog post.
+
+**Nothing to action.** No bugs, no requests. Logged because the two confirmed
+paths were genuinely unverified before this, and because the triple-backup
+habit is a design constraint worth knowing.
+
+---
+
 ## 2026-06-14 — unnamed user
 
 A WAV would not decode. Cause: a metronome click had been accidentally mixed
