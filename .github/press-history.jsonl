@@ -113,3 +113,4 @@
 {"date":"2026-12-01","countries":{"GB":{"mac":2,"pc":2}}}
 {"date":"2026-12-04","countries":{"GB":{"mac":0,"pc":1},"TR":{"mac":0,"pc":1}}}
 {"date":"2026-12-05","countries":{"GB":{"mac":1,"pc":1},"US":{"mac":1,"pc":1}}}
+{"date":"2026-12-06","countries":{"FR":{"mac":1,"pc":0},"US":{"mac":1,"pc":1},"GB":{"mac":0,"pc":1}}}
