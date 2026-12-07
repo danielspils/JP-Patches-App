@@ -1682,6 +1682,14 @@ let activeBanksSourceLabel = null;
 // generic dated name. Set in applyWavData; cleared on any other active-bank
 // change (e.g. loading a package).
 let activeBanksSuggestedName = null;
+
+// Set when an import was filed to the Library automatically on arrival
+// (autoSaveImportedBanks). Holds that package's id so the user's own
+// "save active C/D banks to library" UPDATES that snapshot instead of
+// filing a second copy of the same capture. Cleared whenever the active
+// banks stop being that import — a package load, an undo restore, a
+// custom-bank save, or the next import.
+let autoSavedImportId = null;
 // Phase 3A provenance: the PARENT package a round-trip was recognized as,
 // carried from import (applyWavData) to the moment the user saves the bank
 // to the library, where it's stamped onto the new package as its Source.
@@ -3959,7 +3967,9 @@ function renderPatchList() {
       || activeBanksSuggestedName) {
     const hint = document.createElement('div');
     hint.className = 'save-banks-hint';
-    hint.textContent = 'Your JX-3P import is in active C/D — save here to keep a snapshot.';
+    // Imports are filed automatically now (autoSaveImportedBanks), so this
+    // no longer warns about losing them — it offers the naming step.
+    hint.textContent = 'Saved to your Library automatically — save here to name it.';
     actions.appendChild(hint);
   }
 
@@ -4602,7 +4612,7 @@ function handleSaveBanksToLibrary() {
   // the fresh cleanParams (relevant when the package gets re-loaded).
   snapshotCleanParamsAll();
   const now = new Date();
-  const pkg = {
+  let pkg = {
     id: now.toISOString(),
     defaultName: packageDefaultName(now),
     // Phase 3A: a recognized round-trip pre-fills the package name
@@ -4622,8 +4632,30 @@ function handleSaveBanksToLibrary() {
     } : {}),
   };
   if (!Array.isArray(library.packages)) library.packages = [];
-  library.packages.unshift(pkg);
-  if (selPackage !== null) selPackage += 1;  // existing selection shifts down
+  // If these active banks came from an import we already filed automatically,
+  // the user pressing Save is adopting THAT snapshot — giving it a name and a
+  // fresh timestamp — not asking for a second copy of the same capture. Update
+  // it in place and leave its position in the list alone.
+  const autoIdx = autoSavedImportId
+    ? library.packages.findIndex((p) => p && p.id === autoSavedImportId)
+    : -1;
+  if (autoIdx >= 0) {
+    const adopted = library.packages[autoIdx];
+    adopted.banks    = pkg.banks;
+    adopted.slotMeta = pkg.slotMeta;
+    adopted.savedAt  = pkg.savedAt;
+    if (pkg.customName) adopted.customName = pkg.customName;
+    if (pkg.derivedFrom) {
+      adopted.derivedFrom          = pkg.derivedFrom;
+      adopted.derivedFromCreatedAt = pkg.derivedFromCreatedAt;
+      adopted.editedCount          = pkg.editedCount;
+    }
+    pkg = adopted;
+  } else {
+    library.packages.unshift(pkg);
+    if (selPackage !== null) selPackage += 1;  // existing selection shifts down
+  }
+  autoSavedImportId = null;   // consumed either way
   // The active banks now ARE this saved package — relabel them to its name
   // and consume any round-trip suggestion, so the "save your import" hint
   // self-dismisses instead of nagging about an already-saved snapshot.
@@ -5033,6 +5065,7 @@ function loadPackageIntoActiveBanks(pkg) {
   // dated default, not a stale recognized name.
   activeBanksSuggestedName   = null;
   activeBanksRoundTripParent = null;
+  autoSavedImportId          = null;   // these banks are a package now, not an import
   // Stamp source / origin info onto each slot's slotMeta:
   //   sourceLabel    — the most-recent library load (always updated)
   //   originLibrary  — the FIRST library this patch lived in (set once,
@@ -5102,6 +5135,7 @@ function restoreActiveState(snap) {
   activeBanksSourceLabel = snap.sourceLabel;
   activeBanksSuggestedName = snap.suggestedName || null;
   activeBanksRoundTripParent = snap.roundTripParent || null;
+  autoSavedImportId = null;            // restored state is not the live import
   selBank = snap.selBank;
   selSlot = snap.selSlot;
   document.querySelectorAll('.tab').forEach((t) => {
@@ -6588,7 +6622,32 @@ function applyWavData(data, sourceLabel = null, embeddedSlotMeta = null) {
   }
   // Fresh capture / import = fresh clean baseline for modified-indicator.
   snapshotCleanParamsAll();
+  autoSaveImportedBanks();
   saveLibraryDebounced();   // persist new active state + slotMeta + clean baseline
+}
+
+// An import lands in ACTIVE C/D, which the next import overwrites. Daniel
+// came back after a break, loaded C/D from the JX, and assumed it was
+// saved — it was not, and the hint explaining the difference was itself
+// evidence the model needed explaining (7 Dec 2026).
+//
+// The costs are not symmetric. Clutter is a row you can rename or delete.
+// A lost capture is a trip back to the synth, and on a 1983 instrument
+// those patches may exist nowhere else. So every import is filed, and the
+// Library is allowed to get a little busier.
+//
+// Named from whatever the import already knows: a recognised round-trip
+// keeps its package name ("Spils Sounds"), anything else takes the source
+// label, which carries a time ("JX-3P tape capture · 3:00 PM") and so stays
+// distinct across several captures in one session — packageDefaultName is
+// day-resolution and would collide.
+function autoSaveImportedBanks() {
+  autoSavedImportId = null;
+  if (!patches || !Array.isArray(patches.banks)) return;
+  const name = (activeBanksSuggestedName || activeBanksSourceLabel || '').trim();
+  saveSnapshotInBackground(name);
+  const filed = (library.packages || [])[0];
+  autoSavedImportId = filed ? filed.id : null;
 }
 
 // Each Tape Memory button is wired through setupHwButtons → handleTape*Save/
