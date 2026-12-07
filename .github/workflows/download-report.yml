@@ -71,9 +71,20 @@ jobs:
         # bypasses 2FA on the mailbox that is the recovery address for the
         # Apple/Azure/GitHub/Cloudflare accounts), and whoever controls a
         # mutable tag can run arbitrary code daily with those in env.
-        # SHA below = v3.11.0 (what v3 pointed to on 2026-08-18). Updates
-        # are deliberate: resolve the new tag's SHA and change both lines.
-        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7  # v3.11.0
+        # SHA below = v24, verified 7 Dec 2026: the tag was resolved to this
+        # commit and action.yml FETCHED AT THIS SHA to confirm `using: node24`
+        # and that every input used here still exists (server_address,
+        # server_port, secure, username, password, from, to, subject, body,
+        # html_body). Was v3.11.0 @4226df7, which ran on the deprecated Node 20.
+        #
+        # Pinned to a full SHA, never a tag, and this is the only reason that
+        # matters: this step receives MAIL_PASSWORD, a Gmail App Password that
+        # bypasses 2FA on the mailbox that is the recovery address for Apple
+        # Developer, Azure, GitHub and Cloudflare. A mutable tag would let the
+        # action's author, or anyone who took that account, run code of their
+        # choosing against it. Updates are deliberate: resolve the new tag to a
+        # commit, fetch action.yml at that commit, then change both lines.
+        uses: dawidd6/action-send-mail@27bf7a883db6de205849f760badd38a1a3ce0dd0  # v24
         with:
           server_address: smtp.gmail.com
           server_port: 465
