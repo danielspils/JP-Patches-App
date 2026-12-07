@@ -80,6 +80,21 @@
   --sel-edge:      #faebd7;
   --sel-ink:       #f7f1e6;
   --sel-range:     rgba(250, 235, 215, 0.06);
+
+  /* PANEL GEOMETRY. panel.svg is a 1050x620 viewBox and every element that
+     scales with the artwork derives from --panel-h, so there is exactly one
+     place to change it.
+     Before 7 Dec 2026 the height came from the WINDOW WIDTH alone, so on a
+     wide-but-short screen the artwork grew tall enough to push the Tape
+     Memory block off the bottom. Now it takes whichever axis is tighter:
+     width-derived, or what is left after the drag bar and the builder's
+     minimum. #panel-host also sets its WIDTH from --panel-h, so its box is
+     always exactly the rendered artwork — .app-settings-gear positions
+     itself in percentages of that box and would drift otherwise. */
+  --drag-bar-h:    30px;
+  --builder-min-h: 200px;
+  --panel-h:       min((100vw - 370px) * 620 / 1050,
+                       100vh - var(--drag-bar-h) - var(--builder-min-h));
 }
 
 html, body { height: 100%; overflow: hidden; background: var(--bg-app); }
@@ -114,8 +129,8 @@ body {
   width: 100%;
   flex-shrink: 0;
   flex-grow: 0;
-  /* Match SVG bottom edge: drag-bar (30px) + SVG height (aspect 1050:620) */
-  height: calc(30px + (100vw - 370px) * 620 / 1050);
+  /* Match the SVG's bottom edge: drag bar + the panel's rendered height. */
+  height: calc(var(--drag-bar-h) + var(--panel-h));
   background: var(--bg-left);
   display: flex;
   flex-direction: column;
@@ -450,7 +465,8 @@ body {
 #custom-builder {
   position: relative;
   flex: 1;
-  min-height: 200px;
+  /* Same value the panel reserves in --panel-h; they must not drift apart. */
+  min-height: var(--builder-min-h);
   background: #1c1c1f;
   border-top: 1px solid #2e2e33;
   display: flex;
@@ -1013,8 +1029,11 @@ body.seq-dragging-pitch * {
   bottom: 100%;
   align-items: center;
   padding: 0 12px;
-  min-height: calc(24px * (100vw - 370px) / 1050);
-  height:     calc(24px * (100vw - 370px) / 1050);
+  /* 24px at the artwork's own scale. Derived from --panel-h so it stays in
+     proportion when the panel is capped by height. Resolves identically to
+     the old width-only formula whenever width is the binding axis. */
+  min-height: calc(24px * var(--panel-h) / 620);
+  height:     calc(24px * var(--panel-h) / 620);
   line-height: 1;
   background: transparent;
 }
@@ -2868,7 +2887,13 @@ body.seq-dragging-pitch * {
      red strip — and the action bar's text/dividers end up below the
      strip rather than on it. */
   flex: 0 0 auto;
-  height: calc((100vw - 370px) * 620 / 1050);
+  height: var(--panel-h);
+  /* Width follows the height so the box IS the artwork, never a letterboxed
+     frame around it. When width is the binding axis this resolves to the
+     full column width, exactly as before. */
+  width: calc(var(--panel-h) * 1050 / 620);
+  max-width: 100%;
+  margin-inline: auto;
   min-width: 0;
   overflow: visible;
   /* v0.7.0: anchor the chrome-level app-sound picker overlay. */
@@ -3121,7 +3146,7 @@ body.seq-dragging-pitch * {
 #panel-host > svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-width: none;
 }
 
