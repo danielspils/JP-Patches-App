@@ -237,4 +237,28 @@ wanted.
   Either way, add a post-release assertion that
   `releases/latest/download/JP-Patches.dmg` resolves to the version just shipped.
 
+- **Panel should fit HEIGHT as well as width (~half a day).** Today the panel's
+  height is derived from the window's WIDTH alone — `#left-panel` and
+  `#panel-host` are both `calc((100vw - 370px) * 620 / 1050)`, and
+  `.seq-viz-*` rows at style.css:1016-1017 use the same formula. Nothing
+  consults the available height, so on a wide-but-short screen the artwork
+  grows tall enough to push the Tape Memory block off the bottom. That is the
+  clipping bug, and the zoom clamp shipped 5 Dec only papers over it.
+  **Fix:** derive the panel from whichever axis is tighter —
+  `min(width-derived, available-height)` — so it can never exceed what the
+  window can show. Resize stays OFF; the locked 1050x620 artwork and the
+  370px left column stay as they are. This is NOT the full responsive
+  rebuild (see below); it is the cheap change that retires the clipping
+  class permanently.
+  **Not in scope:** drag-to-resize. Daniel asked 7 Dec 2026 whether JP could
+  react to a dragged window the way JUNO-Xtra does. It can, but that is a
+  layout rebuild: the left column is hard-locked at 370px (width/min/max),
+  two CSS comments tune sizes to "the fixed 1140px window", the file has
+  exactly ONE media query and it is prefers-reduced-motion, and every modal
+  positions against the panel. It would also largely replace the zoom system
+  (autoZoomForScreen / applyZoomToWindow / persisted zoomFactor /
+  setMinimumSize), which exists precisely BECAUSE resize is off. Several
+  days, and it puts the app's central visual at risk. Do the height fit
+  first and see whether the want survives it.
+
 - **(Add new items here as they come up.)**
