@@ -316,6 +316,53 @@ async function recordAgent(env, platform, ua, counted) {
   await env.HEARTS.put(key, String(next), { expirationTtl: UA_TTL_SECONDS });
 }
 
+// PRESSED BOTH BUTTONS (2026-12-26). From about 20 Dec a bot running a real
+// browser passed every rule above and pressed Mac and PC together in every
+// country (US 7/7, NL 3/3, DE 3/3 in one day). A person downloads for the
+// computer in front of them; nobody takes both. So the first press from a
+// visitor is remembered for ten minutes, and if the OTHER platform's button is
+// pressed in that time, both presses are uncounted and the second goes to the
+// releases page. The first press already got its installer and its GoatCounter
+// mirror — those cannot be taken back — but the KV counts the email and
+// /metrics read are corrected. "Visitor" is a salted hash of address plus user
+// agent, kept only in that ten-minute key; the address itself is never stored.
+// KV is eventually consistent across locations, so a pair split across two
+// Cloudflare sites can slip through. Same rule in this-seven-goes-to-eleven.
+const PAIR_TTL_SECONDS = 600;
+const PAIR_SALT = 'jp-pair-v1:';
+async function visitorHash(request) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const ua = request.headers.get('user-agent') || '';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(PAIR_SALT + ip + '|' + ua));
+  return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function uncountDownload(env, platform, country) {
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const month = new Date().toISOString().slice(0, 7);
+  const drop = async (key, ttl) => {
+    const n = Number(await env.HEARTS.get(key)) || 0;
+    if (n > 0) await env.HEARTS.put(key, String(n - 1), ttl ? { expirationTtl: ttl } : undefined);
+  };
+  await drop(`dl:${day}:${platform}:${country}`, DL_TTL_SECONDS);
+  await drop(`dlm:${month}:${platform}:${country}`, null);
+}
+async function pressedBoth(request, env, platform, country) {
+  const key = `pair:${await visitorHash(request)}`;
+  const prev = await env.HEARTS.get(key);
+  if (prev === 'paired') return true;
+  if (prev) {
+    const [prevPlatform, prevCountry] = prev.split(':');
+    if (prevPlatform !== platform) {
+      await env.HEARTS.put(key, 'paired', { expirationTtl: PAIR_TTL_SECONDS });
+      await uncountDownload(env, prevPlatform, prevCountry);
+      return true;
+    }
+    return false;
+  }
+  await env.HEARTS.put(key, `${platform}:${country}`, { expirationTtl: PAIR_TTL_SECONDS });
+  return false;
+}
+
 export async function handleDownload(request, env, ctx, platform) {
   const ua = request.headers.get('user-agent') || '';
   const country = (request.cf && request.cf.country) || 'XX';
@@ -325,7 +372,11 @@ export async function handleDownload(request, env, ctx, platform) {
   // matched the next day's 2/2 downloads exactly. Cloudflare marks Tor as
   // country "T1". A real Tor user lands on the releases page, one click from
   // the installer. Same rule in this-seven-goes-to-eleven.
-  const human = countsAsPress(ua) && country !== 'T1' && isRealNavigation(request);
+  let human = countsAsPress(ua) && country !== 'T1' && isRealNavigation(request);
+  if (human) {
+    try { if (await pressedBoth(request, env, platform, country)) human = false; }
+    catch { /* a KV hiccup must never cost a download */ }
+  }
   // Only a counted press is resolved to the installer. See "WHAT A FILTERED
   // REQUEST GETS" above countsAsPress.
   const target = !human ? DL_RELEASES_URL

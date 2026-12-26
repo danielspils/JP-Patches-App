@@ -156,3 +156,28 @@ test('an ordinary ping, or a first that is not literally true, counts no install
     assert.deepEqual(inKeys(env), [], `first=${JSON.stringify(first)}`);
   }
 });
+
+// ── Pressed both buttons (2026-12-26) ──────────────────────────────────
+const fromIp = (ip) => ({
+  headers: { get: (h) => ({ 'user-agent': DESKTOP[0], 'sec-fetch-mode': 'navigate', 'cf-connecting-ip': ip })[h.toLowerCase()] ?? null },
+  cf: { country: 'US' },
+});
+const dlCounts = (env) => Object.fromEntries([...env._store].filter(([k]) => k.startsWith('dl:')).map(([k, v]) => [k.split(':')[2], v]));
+
+test('Mac then PC from one visitor: neither counted, the second gets the releases page', async () => {
+  const { handleDownload } = await libP;
+  const env = fakeEnv();
+  const a = await handleDownload(fromIp('1.2.3.4'), env, fakeCtx(), 'mac');
+  assert.match(a.headers.get('location'), /JP-Patches\.dmg$/, 'the first press gets its file');
+  const b = await handleDownload(fromIp('1.2.3.4'), env, fakeCtx(), 'pc');
+  assert.match(b.headers.get('location'), /\/releases\/latest$/);
+  assert.deepEqual(dlCounts(env), { mac: '0' }, 'the first press is uncounted too');
+});
+
+test('the same button twice from one visitor is not a pair', async () => {
+  const { handleDownload } = await libP;
+  const env = fakeEnv();
+  await handleDownload(fromIp('5.5.5.5'), env, fakeCtx(), 'mac');
+  await handleDownload(fromIp('5.5.5.5'), env, fakeCtx(), 'mac');
+  assert.deepEqual(dlCounts(env), { mac: '2' });
+});
